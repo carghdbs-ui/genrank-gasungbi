@@ -1,17 +1,24 @@
 # 가성비라고 물으면 — 아기·아동 용품 GenRank 질문 지도
 
-GenRank.com 공개 API v2(2026-12-20 주, 방법론 v7.2)로 만든 정적 웹사이트입니다.
+[![Weekly data refresh](https://github.com/carghdbs-ui/genrank-gasungbi/actions/workflows/weekly-refresh.yml/badge.svg)](https://github.com/carghdbs-ui/genrank-gasungbi/actions/workflows/weekly-refresh.yml)
+[![Live site](https://img.shields.io/badge/site-carghdbs--ui.github.io%2Fgenrank--gasungbi-b4441f)](https://carghdbs-ui.github.io/genrank-gasungbi/)
 
-**한 줄:** 아기·아동 용품 12개 카테고리에서 GenRank.com에 **“가장 좋은 ○○”**이라고 물었을 때의 1위와 **“가성비 좋은 ○○”**이라고 물었을 때의 1위를 나란히 놓았습니다. 19쌍 가운데 **13쌍에서 1위 브랜드가 달랐습니다**.
+GenRank.com 공개 API v2(2026-12-20 주, 방법론 v7.2)로 만든 정적 웹사이트입니다.
+**매주 월요일 09:00 KST에 GitHub Actions가 GenRank.com API에서 새 측정 주를 받아 data/와 docs/를 자동 갱신합니다.**
+
+**한 줄:** 아기·아동 용품 12개 카테고리에서 GenRank.com에 **“가장 좋은 ○○”**이라고 물었을 때의 1위와 **“가성비 좋은 ○○”**이라고 물었을 때의 1위를 나란히 놓았습니다. 19쌍 가운데 **13쌍에서 1위 브랜드가 달랐습니다**. 그리고 1위를 본 다음 바로 이어지는 행동(다나와·네이버 쇼핑·쿠팡 최저가 비교, ＋ 살 것 담기, 공유 문구 복사)까지 한 화면에 붙였습니다.
 
 - 배포 주소: https://carghdbs-ui.github.io/genrank-gasungbi/
 - 소스: 이 저장소 (`build.py` 가 `data/` 의 API 응답 스냅샷을 읽어 `docs/` 를 만듭니다)
+- 자동 갱신: `.github/workflows/weekly-refresh.yml` (매주 월요일 09:00 KST + 수동 실행)
 
 ## 누가, 언제, 왜 여는가
 
 - **누가:** 아기·아동 용품을 사기 직전의 부모.
 - **언제:** 장바구니에 담기 전 밤, “가성비 좋은 걸로 사자”는 말이 나온 순간.
 - **무엇을 하나:** 카테고리(기저귀·유모차·장난감…)를 고르면 “정석” 질문 1위와 “가성비” 질문 1위를 나란히 보여 줍니다. 두 1위가 다르면 “1위 바뀜”, 같으면 “같은 브랜드”로 표시합니다. 질문 하나를 누르면 상위 10개와 언급 수(24개 답변 중 몇 개가 그 브랜드를 불렀는지), 같은 카테고리의 다른 질문(같은 물건도 이렇게 물으면 1위가 이렇다)을 봅니다.
+- **결과 뒤 바로 할 일:** 1위 브랜드마다 **다나와 ·네이버 쇼핑 ·쿠팡 최저가 검색**(브랜드+카테고리 검색어 URL, 가격 숫자는 지어내지 않음), **＋ 살 것 담기**(브라우저 localStorage), **공유 문구 복사** 버튼이 붙습니다. 담은 것은 `/plan.html`에서 가격을 직접 적어 합계·남는 예산을 계산하고 카카오톡·메모장에 한 번에 복사합니다.
+- **가성비 전환 지수(Switch Index):** 1위가 바뀌는 13쌍 vs 안 바뀌는 6쌍을 넘어, 정석·가성비 상위 5개 브랜드 집합이 얼마나 바뀌는지를 0~100점으로 계산해 랭킹(/switch.html)으로 보여 줍니다.
 
 ## 이 데이터로 찾은 것 (2026-12-20 주)
 
@@ -28,6 +35,7 @@ GenRank.com 공개 API v2(2026-12-20 주, 방법론 v7.2)로 만든 정적 웹�
 | 언급 N/24 | 6개 AI 서비스 × 4주 = 최대 24개 답변 중 그 브랜드가 나온 답의 수 (`mentions` 합) |
 | 평균 순위 | 답변 안에서 그 브랜드가 나온 순서의 가중 평균 |
 | 1위 바뀜 | “가성비” 질문 1위와 짝지은 “정석” 질문 1위의 브랜드 첫 낱말이 다르면 바뀜 |
+| 가성비 전환 지수 (Switch Index) | 정석 질문 상위 5개와 가성비 질문 상위 5개 브랜드 집합이 바뀐 정도: `100 × (1 − 겹친 브랜드 수 ÷ 5)` (겹침 없음 100점, 5개 모두 같음 0점). 브랜드 이름 첫 낱말을 같은 브랜드로 봄 |
 
 **GenRank.com의 공식 점수·발표가 아닙니다.** 화면의 순위·언급 수는 저희가 API 응답에서 다시 계산한 값이고, 각 질문·브랜드 이름에는 GenRank.com 원래 페이지로 가는 링크가 붙어 있습니다.
 
@@ -45,38 +53,49 @@ API 키는 환경변수 `GENRANK_API_KEY` 로만 읽습니다. 저장소에 키�
 
 ```
 README.md
+.github/workflows/weekly-refresh.yml  # 매주 월요일 09:00 KST 자동 갱신 (schedule + workflow_dispatch)
 build.py          # data/ -> docs/ 정적 사이트 생성 (Python 3 + Pillow)
 prepare_data.py   # ../work 원본 -> data/ 압축 스냅샷 (개발용 보조)
-fetch_data.py     # GenRank API -> data/ 갱신
-data/             # 2026-12-20 주 API 응답 스냅샷 (categories, questions_top, cat_rank, models, runs)
-docs/             # 배포되는 정적 사이트 (index, c/, vs/, q/, compare, questions, about, og/, assets/, sitemap.xml, robots.txt)
+fetch_data.py     # GenRank API -> data/ 갱신 (timeout 30초 · 지수 백오프 4회 · 429 Retry-After · 상태 로깅)
+data/             # API 응답 스냅샷 (categories, baby_questions, questions_top, cat_rank, models, runs, refresh_status.json)
+docs/             # 배포되는 정적 사이트 (index, c/, vs/, q/, compare, switch, age, plan, questions, about, status.json, og/, assets/, sitemap.xml, robots.txt)
 ```
 
-## 실행 / 갱신
+## 자동 갱신 (GitHub Actions)
+
+`.github/workflows/weekly-refresh.yml` 이 다음을 합니다.
+
+1. **매주 월요일 09:00 KST** (`cron: '0 0 * * 1'` — 00:00 UTC 월요일)에 자동 실행. **Actions 탭 → Run workflow(`workflow_dispatch`)** 로 언제든 수동 실행도 가능합니다.
+2. 저장소 Secret **`GENRANK_API_KEY`** 를 환경변수로 넣어 `python3 fetch_data.py` 실행 — timeout·지수 백오프 재시도·HTTP 상태코드 처리·로깅 포함. 실패하거나 키가 없으면 **저장된 캐시 데이터로 폴백**하고 `data/refresh_status.json` 에 `status: failed` 를 남깁니다.
+3. `python3 build.py` 로 `docs/` 전체 재생성(측정 주 라벨·OG 그림 포함). 모든 페이지 하단 “데이터 상태” 줄은 `docs/status.json` 을 읽어 성공/캐시 폴백을 표시하고, 읽기 실패 시 “다시 시도” 버튼을 보여 줍니다.
+4. `data/`·`docs/` 에 변경이 있으면 `github-actions[bot]` 이름으로 자동 커밋·푸시 → GitHub Pages 자동 배포.
 
 ```bash
 pip install pillow
-python3 build.py                    # docs/ 재생성
-GENRANK_API_KEY=grk_... python3 fetch_data.py && python3 build.py   # 새 측정 주 받아 갱신
-python3 -m http.server -d docs 8000 # 로컬 확인
+python3 build.py                                               # docs/ 재생성
+GENRANK_API_KEY=grk_... python3 fetch_data.py && python3 build.py  # 새 측정 주 받아 갱신
+python3 -m http.server -d docs 8000                            # 로컬 확인
 ```
 
-배포: GitHub Pages (branch `main`, folder `/docs`). 매주 일요일 00시(KST) 새 측정이 나오면 `fetch_data.py` → `build.py` → 커밋을 반복합니다.
+Pages 설정: branch `main`, folder `/docs`.
 
 ## 화면
 
-- `/` 첫 화면: “가성비라고 물으면, 1위가 바뀐다” + 바뀐 쌍 목록(각 질문의 GenRank.com 원문 링크 포함) + 질문·브랜드 검색 + 카테고리 18개 칩 + 이번 주 1위가 바뀐 카테고리
-- `/age.html` 개월 수 필터: 아기 태어난 날을 넣으면 질문 문장에 적힌 나이(신생아·백일·돌·3세·5세·초등)로 이 시기에 맞는 질문만 모아 줍니다(브라우저에서만 계산)
-- `/c/{key}.html` 카테고리 18개: 정석·가성비 대조, 카테고리 순위 상위 30(▲▼), 질문 목록
-- `/vs/{key}.html` 가성비 대조 페이지 12개
-- `/q/{slug}.html` 질문 168개: 상위 10개, 언급 N/24, 가중 언급률, 평균 순위, 짝 질문, 같은 카테고리 질문
-- `/compare.html` 19쌍 대조표, `/questions.html` 질문 전체, `/about.html` 방법·출처·한계
-- 각 대조 페이지의 “다음 할 일”: GenRank.com 질문 원문, 1위 브랜드 GenRank 페이지, 네이버에서 그 브랜드 가격 보기
+- `/` 첫 화면: “가성비라고 물으면, 1위가 바뀐다” + 13쌍 vs 6쌍 인사이트 카드 + 가성비 전환 지수 상위 5 막대 + 바뀐 쌍 목록(각 질문의 GenRank.com 원문 링크 포함) + 질문·브랜드 검색(로딩 스켈레톤·실패 시 재시도) + 카테고리 18개 칩 + 이번 주 1위가 바뀐 카테고리
+- `/switch.html` 가성비 전환 지수: 19쌍 랭킹 막대 + 13쌍/6쌍 평균 비교 + 계산식 안내
+- `/plan.html` 내 살 것 목록·예산 계산기: 담은 브랜드 목록(localStorage), 가격 입력 → 합계·남는 예산, 목록 전체 복사, 비우기 (저장이 막힌 브라우저에서는 안내 배너)
+- `/age.html` 개월 수 필터: 아기 태어난 날을 넣으면 질문 문장에 적힌 나이로 거르고, 각 질문에서 바로 최저가 검색·＋ 살 것 담기
+- `/c/{key}.html` 카테고리 18개: 정석·가성비 대조 + 바로 할 일 카드, 카테고리 순위 상위 30(▲▼), 질문 목록
+- `/vs/{key}.html` 가성비 대조 페이지 12개: 대조 + 전환 지수 + 정석/가성비 1위별 **다나와·네이버 쇼핑·쿠팡 최저가 검색 · ＋ 살 것 담기 · 공유 문구 복사**
+- `/q/{slug}.html` 질문 171개: 1위 바로 할 일 카드, 상위 10개, 언급 N/24, 가중 언급률, 평균 순위, 짝 질문, 같은 카테고리 질문
+- `/compare.html` 19쌍 대조표(전환 지수·행동 링크 열 추가), `/questions.html` 질문 전체, `/about.html` 방법·출처·한계·자동 갱신 안내
 - 화면 자료: `screens/01-home-mobile.png`, `02-vs-diaper-mobile.png`, `03-question-mobile.png`, `04-age-mobile.png`, `05-home-desktop.png`, `06-compare-desktop.png` (390×844 휴대폰 화면과 1280×720 데스크톱 화면)
 - 페이지마다 GenRank.com 원래 질문·카테고리·브랜드 페이지로 링크, 측정 주 표기, `출처: GenRank.com`, 페이지별 title/description/og:image, sitemap.xml
+- 함께 쓰는 스크립트 `assets/plan.js`: 살 것 목록·공유 복사·데이터 상태 표시·실패 시 재시도 UI
 
 ## 변경 기록
 
+- 2026-12-23 **v3**: (1) GitHub Actions 주간 자동 갱신(`.github/workflows/weekly-refresh.yml` — 매주 월요일 09:00 KST + `workflow_dispatch`, 실패 시 캐시 폴백·상태 기록) (2) 결과 뒤 바로 할 일 — 1위 브랜드마다 다나와·네이버 쇼핑·쿠팡 최저가 검색 링크, ＋ 살 것 담기(localStorage), 공유 문구 복사, `/plan.html` 예산 계산기 (3) 가성비 전환 지수와 `/switch.html` 랭킹·13쌍 vs 6쌍 인사이트 (4) 안정성 — `fetch_data.py` timeout·지수 백오프·429 Retry-After·HTTP 상태 처리·로깅, 검색/저장/상태 로드 실패 시 스켈레톤·폴백·재시도 UI, `status.json` 데이터 상태 표시.
 - 2026-12-23 v2: 첫 화면 바뀐 쌍 목록에 질문별 GenRank.com 원문 링크 추가, 대조 페이지에 “다음 할 일”(GenRank 질문·브랜드 페이지, 네이버 가격 보기) 추가, `/age.html` 개월 수 필터 추가, 화면 자료(`screens/`) 추가. 언급 N/24 를 GenRank.com 페이지와 같게 고침(이번 패널 6개 AI의 4주 셀만 합산 — 퇴역 모델 셀 제외: 예 하기스 22/24).
 
 ## 한계와 안내

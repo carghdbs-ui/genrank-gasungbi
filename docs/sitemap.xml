@@ -2,9 +2,11 @@
 <urlset xmlns="http://www.schemas.org/sitemap/0.9">
   <url><loc>index.html</loc></url>
   <url><loc>compare.html</loc></url>
+  <url><loc>switch.html</loc></url>
+  <url><loc>age.html</loc></url>
+  <url><loc>plan.html</loc></url>
   <url><loc>questions.html</loc></url>
   <url><loc>about.html</loc></url>
-  <url><loc>age.html</loc></url>
   <url><loc>c/content-books-children.html</loc></url>
   <url><loc>c/products-baby-boardgames.html</loc></url>
   <url><loc>c/products-baby-care.html</loc></url>
@@ -35,106 +37,6 @@
   <url><loc>vs/products-baby-safety.html</loc></url>
   <url><loc>vs/products-baby-strollers.html</loc></url>
   <url><loc>vs/products-baby-toys.html</loc></url>
-  <url><loc>q/board-games-families-kids-ko.html</loc></url>
-  <url><loc>q/baby-feeding-best-bottle-sterilizer.html</loc></url>
-  <url><loc>q/baby-toys-best-sensory-toys-2.html</loc></url>
-  <url><loc>q/baby-best-general.html</loc></url>
-  <url><loc>q/baby-formula-best-general-2.html</loc></url>
-  <url><loc>q/baby-clothing-best-preschool-look.html</loc></url>
-  <url><loc>q/baby-diapering-best-newborn.html</loc></url>
-  <url><loc>q/diaper-brands-overall-ko.html</loc></url>
-  <url><loc>q/baby-boardgames-best-general.html</loc></url>
-  <url><loc>q/baby-feeding-best-formula-prep.html</loc></url>
-  <url><loc>q/baby-nursery-best-baby-crib-2.html</loc></url>
-  <url><loc>q/baby-monitors-offer-value-money-ko.html</loc></url>
-  <url><loc>q/cribs-nursery-furniture-brands-ko.html</loc></url>
-  <url><loc>q/baby-boardgames-best-toddler-boardgames-2.html</loc></url>
-  <url><loc>q/baby-educational-toys-best-science-experiment.html</loc></url>
-  <url><loc>q/baby-formula-best-general.html</loc></url>
-  <url><loc>q/baby-safety-best-baby-cam-2.html</loc></url>
-  <url><loc>q/baby-safety-best-socket-cover.html</loc></url>
-  <url><loc>q/baby-kids-clothing-brands-ko.html</loc></url>
-  <url><loc>q/baby-dolls-best-roleplay-doll.html</loc></url>
-  <url><loc>q/baby-care-best-diaper-rash-cream.html</loc></url>
-  <url><loc>q/baby-toys-best-wooden-toys.html</loc></url>
-  <url><loc>q/baby-care-best-baby-lotion.html</loc></url>
-  <url><loc>q/baby-monitors-ko.html</loc></url>
-  <url><loc>q/diapers-offer-value-money-ko.html</loc></url>
-  <url><loc>q/baby-care-best-baby-sunscreen.html</loc></url>
-  <url><loc>q/baby-nursery-best-kids-desk-chair.html</loc></url>
-  <url><loc>q/doll-action-figure-brands-popular-ko.html</loc></url>
-  <url><loc>q/baby-dolls-transactional-character-figure.html</loc></url>
-  <url><loc>q/baby-strollers-best-strollers.html</loc></url>
-  <url><loc>q/educational-toys-offer-value-money-ko.html</loc></url>
-  <url><loc>q/diapers-wipes-sensitive-skin-ko.html</loc></url>
-  <url><loc>q/baby-feeding-best-breast-pump.html</loc></url>
-  <url><loc>q/kids-clothing-brands-offer-value-money-ko.html</loc></url>
-  <url><loc>q/baby-dolls-best-baby-doll.html</loc></url>
-  <url><loc>q/baby-educational-toys-best-coding-toys-2.html</loc></url>
-  <url><loc>q/baby-strollers-best-safety-and-installation.html</loc></url>
-  <url><loc>q/baby-strollers-best-strollers-2.html</loc></url>
-  <url><loc>q/baby-feeding-best-baby-tableware-2.html</loc></url>
-  <url><loc>q/baby-educational-toys-transactional-science-experiment.html</loc></url>
-  <url><loc>q/baby-care-best-baby-wash.html</loc></url>
-  <url><loc>q/lightweight-strollers-travel-ko.html</loc></url>
-  <url><loc>q/baby-clothing-best-indoor-wear.html</loc></url>
-  <url><loc>q/baby-strollers-best-car-seats.html</loc></url>
-  <url><loc>q/baby-lotions-sensitive-skin-ko.html</loc></url>
-  <url><loc>q/strollers-offer-value-money-ko.html</loc></url>
-  <url><loc>q/baby-dolls-best-character-figure.html</loc></url>
-  <url><loc>q/baby-safety-best-corner-guard.html</loc></url>
-  <url><loc>q/baby-formula-best-general-3.html</loc></url>
-  <url><loc>q/baby-dolls-best-plush-toy-2.html</loc></url>
-  <url><loc>q/stem-toys-kids-ko.html</loc></url>
-  <url><loc>q/baby-boardgames-best-toddler-boardgames.html</loc></url>
-  <url><loc>q/board-games-offer-value-price-ko.html</loc></url>
-  <url><loc>q/baby-toys-best-educational-blocks.html</loc></url>
-  <url><loc>q/baby-feeding-best-baby-bottle.html</loc></url>
-  <url><loc>q/toy-brands-trusted-parents-ko.html</loc></url>
-  <url><loc>q/baby-toys-best-ride-on-toys.html</loc></url>
-  <url><loc>q/baby-clothing-best-kids-fashion-2.html</loc></url>
-  <url><loc>q/baby-skincare-bath-products-ko.html</loc></url>
-  <url><loc>q/budget-friendly-toy-brands-ko.html</loc></url>
-  <url><loc>q/baby-nursery-transactional-nursery-storage.html</loc></url>
-  <url><loc>q/baby-educational-toys-best-coding-toys.html</loc></url>
-  <url><loc>q/baby-clothing-best-baby-gift.html</loc></url>
-  <url><loc>q/baby-feeding-best-baby-food-maker.html</loc></url>
-  <url><loc>q/strollers-car-seats-ko.html</loc></url>
-  <url><loc>q/baby-clothing-best-kids-fashion.html</loc></url>
-  <url><loc>q/baby-nursery-best-baby-crib.html</loc></url>
-  <url><loc>q/baby-boardgames-transactional-toddler-boardgames.html</loc></url>
-  <url><loc>q/nursery-furniture-offers-value-money-ko.html</loc></url>
-  <url><loc>q/baby-diapering-best-overnight.html</loc></url>
-  <url><loc>q/baby-safety-best-baby-cam.html</loc></url>
-  <url><loc>q/baby-educational-toys-best-robot-toys.html</loc></url>
-  <url><loc>q/baby-strollers-best-twin-strollers.html</loc></url>
-  <url><loc>q/baby-diapering-best-thick-wipes.html</loc></url>
-  <url><loc>q/baby-diapering-best-safe-wipes.html</loc></url>
-  <url><loc>q/baby-safety-best-safety-gate.html</loc></url>
-  <url><loc>q/baby-formula-best-general-4.html</loc></url>
-  <url><loc>q/affordable-dolls-action-figures-ko.html</loc></url>
-  <url><loc>q/baby-feeding-products-offer-value-ko.html</loc></url>
-  <url><loc>q/baby-boardgames-best-memory-games.html</loc></url>
-  <url><loc>q/breast-pumps-working-mothers-ko.html</loc></url>
-  <url><loc>q/baby-boardgames-best-educational-games.html</loc></url>
-  <url><loc>q/baby-diapering-best-pant-type.html</loc></url>
-  <url><loc>q/baby-care-best-diaper-rash-cream-2.html</loc></url>
-  <url><loc>q/baby-care-transactional-baby-lotion-2.html</loc></url>
-  <url><loc>q/baby-nursery-best-baby-crib-3.html</loc></url>
-  <url><loc>q/baby-nursery-best-play-mat.html</loc></url>
-  <url><loc>q/baby-toys-best-general.html</loc></url>
-  <url><loc>q/baby-toys-best-general-2.html</loc></url>
-  <url><loc>q/organic-clothing-brands-newborns-ko.html</loc></url>
-  <url><loc>q/babyproofing-product-brands-trusted-ko.html</loc></url>
-  <url><loc>q/baby-best-general-2.html</loc></url>
-  <url><loc>q/baby-dolls-best-general.html</loc></url>
-  <url><loc>q/baby-educational-toys-best-block-construction-2.html</loc></url>
-  <url><loc>q/baby-formula-best-general-5.html</loc></url>
-  <url><loc>q/baby-carriers-best-general.html</loc></url>
-  <url><loc>q/baby-carriers-best-general-2.html</loc></url>
-  <url><loc>q/baby-carriers-best-general-3.html</loc></url>
-  <url><loc>q/baby-carriers-best-general-4.html</loc></url>
-  <url><loc>q/baby-food-best-general.html</loc></url>
   <url><loc>q/books-children-best-general-2.html</loc></url>
   <url><loc>q/books-children-best-general.html</loc></url>
   <url><loc>q/books-children-best-general-4.html</loc></url>
@@ -142,6 +44,14 @@
   <url><loc>q/books-children-best-general-3.html</loc></url>
   <url><loc>q/books-teaching-kids-values-ko.html</loc></url>
   <url><loc>q/picture-books-young-readers-ko.html</loc></url>
+  <url><loc>q/baby-strollers-best-strollers.html</loc></url>
+  <url><loc>q/baby-strollers-best-safety-and-installation.html</loc></url>
+  <url><loc>q/baby-strollers-best-strollers-2.html</loc></url>
+  <url><loc>q/lightweight-strollers-travel-ko.html</loc></url>
+  <url><loc>q/baby-strollers-best-car-seats.html</loc></url>
+  <url><loc>q/strollers-offer-value-money-ko.html</loc></url>
+  <url><loc>q/strollers-car-seats-ko.html</loc></url>
+  <url><loc>q/baby-strollers-best-twin-strollers.html</loc></url>
   <url><loc>q/baby-strollers-best-car-seats-2.html</loc></url>
   <url><loc>q/baby-strollers-transactional-car-seats.html</loc></url>
   <url><loc>q/care-childcare-transactional-english-kindergarten.html</loc></url>
@@ -159,13 +69,45 @@
   <url><loc>q/daycare-centers-infants-toddlers-ko.html</loc></url>
   <url><loc>q/daycare-centers-preschools-trusted-ko.html</loc></url>
   <url><loc>q/daycares-offer-quality-care-affordable-cost-ko.html</loc></url>
+  <url><loc>q/baby-feeding-best-bottle-sterilizer.html</loc></url>
+  <url><loc>q/baby-feeding-best-formula-prep.html</loc></url>
+  <url><loc>q/baby-feeding-best-breast-pump.html</loc></url>
+  <url><loc>q/baby-feeding-best-baby-tableware-2.html</loc></url>
+  <url><loc>q/baby-feeding-best-baby-bottle.html</loc></url>
+  <url><loc>q/baby-feeding-best-baby-food-maker.html</loc></url>
+  <url><loc>q/baby-feeding-products-offer-value-ko.html</loc></url>
+  <url><loc>q/breast-pumps-working-mothers-ko.html</loc></url>
   <url><loc>q/baby-feeding-best-baby-tableware.html</loc></url>
   <url><loc>q/baby-feeding-nursing-products-ko.html</loc></url>
+  <url><loc>q/baby-diapering-best-newborn.html</loc></url>
+  <url><loc>q/diaper-brands-overall-ko.html</loc></url>
+  <url><loc>q/diapers-offer-value-money-ko.html</loc></url>
+  <url><loc>q/diapers-wipes-sensitive-skin-ko.html</loc></url>
+  <url><loc>q/baby-diapering-best-overnight.html</loc></url>
+  <url><loc>q/baby-diapering-best-thick-wipes.html</loc></url>
+  <url><loc>q/baby-diapering-best-safe-wipes.html</loc></url>
+  <url><loc>q/baby-diapering-best-pant-type.html</loc></url>
   <url><loc>q/baby-diapering-transactional-safe-wipes.html</loc></url>
   <url><loc>q/baby-diapering-transactional-pant-type.html</loc></url>
+  <url><loc>q/baby-nursery-best-baby-crib-2.html</loc></url>
+  <url><loc>q/cribs-nursery-furniture-brands-ko.html</loc></url>
+  <url><loc>q/baby-nursery-best-kids-desk-chair.html</loc></url>
+  <url><loc>q/baby-nursery-transactional-nursery-storage.html</loc></url>
+  <url><loc>q/baby-nursery-best-baby-crib.html</loc></url>
+  <url><loc>q/nursery-furniture-offers-value-money-ko.html</loc></url>
+  <url><loc>q/baby-nursery-best-baby-crib-3.html</loc></url>
+  <url><loc>q/baby-nursery-best-play-mat.html</loc></url>
   <url><loc>q/baby-nursery-best-safety-guard.html</loc></url>
   <url><loc>q/baby-nursery-best-nursery-storage.html</loc></url>
   <url><loc>q/baby-furniture-small-spaces-ko.html</loc></url>
+  <url><loc>q/baby-monitors-offer-value-money-ko.html</loc></url>
+  <url><loc>q/baby-safety-best-baby-cam-2.html</loc></url>
+  <url><loc>q/baby-safety-best-socket-cover.html</loc></url>
+  <url><loc>q/baby-monitors-ko.html</loc></url>
+  <url><loc>q/baby-safety-best-corner-guard.html</loc></url>
+  <url><loc>q/baby-safety-best-baby-cam.html</loc></url>
+  <url><loc>q/baby-safety-best-safety-gate.html</loc></url>
+  <url><loc>q/babyproofing-product-brands-trusted-ko.html</loc></url>
   <url><loc>q/baby-safety-transactional-baby-cam.html</loc></url>
   <url><loc>q/baby-safety-transactional-safety-gate.html</loc></url>
   <url><loc>q/essential-safety-products-babyproofing-home-ko.html</loc></url>
@@ -177,6 +119,14 @@
   <url><loc>q/care-postpartum-best-general-4.html</loc></url>
   <url><loc>q/care-postpartum-best-general-3.html</loc></url>
   <url><loc>q/care-postpartum-best-general-5.html</loc></url>
+  <url><loc>q/baby-clothing-best-preschool-look.html</loc></url>
+  <url><loc>q/baby-kids-clothing-brands-ko.html</loc></url>
+  <url><loc>q/kids-clothing-brands-offer-value-money-ko.html</loc></url>
+  <url><loc>q/baby-clothing-best-indoor-wear.html</loc></url>
+  <url><loc>q/baby-clothing-best-kids-fashion-2.html</loc></url>
+  <url><loc>q/baby-clothing-best-baby-gift.html</loc></url>
+  <url><loc>q/baby-clothing-best-kids-fashion.html</loc></url>
+  <url><loc>q/organic-clothing-brands-newborns-ko.html</loc></url>
   <url><loc>q/baby-clothing-best-baby-gift-2.html</loc></url>
   <url><loc>q/baby-clothing-best-preschool-look-2.html</loc></url>
   <url><loc>q/care-best-general.html</loc></url>
@@ -184,23 +134,78 @@
   <url><loc>q/care-babysitting-best-general-2.html</loc></url>
   <url><loc>q/care-babysitting-best-general-4.html</loc></url>
   <url><loc>q/care-babysitting-best-general-3.html</loc></url>
+  <url><loc>q/baby-care-best-diaper-rash-cream.html</loc></url>
+  <url><loc>q/baby-care-best-baby-lotion.html</loc></url>
+  <url><loc>q/baby-care-best-baby-sunscreen.html</loc></url>
+  <url><loc>q/baby-care-best-baby-wash.html</loc></url>
+  <url><loc>q/baby-lotions-sensitive-skin-ko.html</loc></url>
+  <url><loc>q/baby-skincare-bath-products-ko.html</loc></url>
+  <url><loc>q/baby-care-best-diaper-rash-cream-2.html</loc></url>
+  <url><loc>q/baby-care-transactional-baby-lotion-2.html</loc></url>
   <url><loc>q/baby-care-transactional-baby-sunscreen.html</loc></url>
   <url><loc>q/baby-care-transactional-baby-lotion.html</loc></url>
   <url><loc>q/baby-care-products-offer-value-money-ko.html</loc></url>
+  <url><loc>q/baby-toys-best-sensory-toys-2.html</loc></url>
+  <url><loc>q/baby-toys-best-wooden-toys.html</loc></url>
+  <url><loc>q/baby-toys-best-educational-blocks.html</loc></url>
+  <url><loc>q/toy-brands-trusted-parents-ko.html</loc></url>
+  <url><loc>q/baby-toys-best-ride-on-toys.html</loc></url>
+  <url><loc>q/budget-friendly-toy-brands-ko.html</loc></url>
+  <url><loc>q/baby-toys-best-general.html</loc></url>
+  <url><loc>q/baby-toys-best-general-2.html</loc></url>
   <url><loc>q/toys-toddlers-ko.html</loc></url>
   <url><loc>q/baby-toys-best-sensory-toys.html</loc></url>
   <url><loc>q/baby-toys-transactional-wooden-toys.html</loc></url>
+  <url><loc>q/board-games-families-kids-ko.html</loc></url>
+  <url><loc>q/baby-boardgames-best-general.html</loc></url>
+  <url><loc>q/baby-boardgames-best-toddler-boardgames-2.html</loc></url>
+  <url><loc>q/baby-boardgames-best-toddler-boardgames.html</loc></url>
+  <url><loc>q/board-games-offer-value-price-ko.html</loc></url>
+  <url><loc>q/baby-boardgames-transactional-toddler-boardgames.html</loc></url>
+  <url><loc>q/baby-boardgames-best-memory-games.html</loc></url>
+  <url><loc>q/baby-boardgames-best-educational-games.html</loc></url>
   <url><loc>q/board-games-play-ko.html</loc></url>
   <url><loc>q/baby-boardgames-best-jigsaw-puzzles.html</loc></url>
   <url><loc>q/baby-boardgames-best-jigsaw-puzzles-2.html</loc></url>
+  <url><loc>q/baby-educational-toys-best-science-experiment.html</loc></url>
+  <url><loc>q/educational-toys-offer-value-money-ko.html</loc></url>
+  <url><loc>q/baby-educational-toys-best-coding-toys-2.html</loc></url>
+  <url><loc>q/baby-educational-toys-transactional-science-experiment.html</loc></url>
+  <url><loc>q/stem-toys-kids-ko.html</loc></url>
+  <url><loc>q/baby-educational-toys-best-coding-toys.html</loc></url>
+  <url><loc>q/baby-educational-toys-best-robot-toys.html</loc></url>
+  <url><loc>q/baby-educational-toys-best-block-construction-2.html</loc></url>
   <url><loc>q/baby-educational-toys-best-block-construction.html</loc></url>
   <url><loc>q/stem-toys-preschoolers-ko.html</loc></url>
   <url><loc>q/baby-educational-toys-transactional-block-construction.html</loc></url>
+  <url><loc>q/baby-dolls-best-roleplay-doll.html</loc></url>
+  <url><loc>q/doll-action-figure-brands-popular-ko.html</loc></url>
+  <url><loc>q/baby-dolls-transactional-character-figure.html</loc></url>
+  <url><loc>q/baby-dolls-best-baby-doll.html</loc></url>
+  <url><loc>q/baby-dolls-best-character-figure.html</loc></url>
+  <url><loc>q/baby-dolls-best-plush-toy-2.html</loc></url>
+  <url><loc>q/affordable-dolls-action-figures-ko.html</loc></url>
+  <url><loc>q/baby-dolls-best-general.html</loc></url>
   <url><loc>q/baby-dolls-best-plush-toy.html</loc></url>
   <url><loc>q/action-figures-collectors-ko.html</loc></url>
   <url><loc>q/baby-dolls-best-roleplay-doll-2.html</loc></url>
+  <url><loc>q/baby-formula-best-general-2.html</loc></url>
+  <url><loc>q/baby-formula-best-general.html</loc></url>
+  <url><loc>q/baby-formula-best-general-3.html</loc></url>
+  <url><loc>q/baby-formula-best-general-4.html</loc></url>
+  <url><loc>q/baby-formula-best-general-5.html</loc></url>
+  <url><loc>q/baby-food-best-general.html</loc></url>
   <url><loc>q/baby-food-best-general-2.html</loc></url>
   <url><loc>q/baby-food-best-general-3.html</loc></url>
   <url><loc>q/baby-food-best-general-4.html</loc></url>
   <url><loc>q/baby-food-transactional-general.html</loc></url>
+  <url><loc>q/baby-carriers-best-general.html</loc></url>
+  <url><loc>q/baby-carriers-best-general-2.html</loc></url>
+  <url><loc>q/baby-carriers-best-general-3.html</loc></url>
+  <url><loc>q/baby-carriers-best-general-4.html</loc></url>
+  <url><loc>q/baby-best-general.html</loc></url>
+  <url><loc>q/baby-best-general-2.html</loc></url>
+  <url><loc>q/baby-products-new-parents-ko.html</loc></url>
+  <url><loc>q/educational-toys-early-childhood-development-ko.html</loc></url>
+  <url><loc>q/kids-products-safest-highly-rated-ko.html</loc></url>
 </urlset>

@@ -13,18 +13,20 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
-<div class="wrap"><header class="top"><a class="brand" href="index.html">가성비라고 물으면</a><nav><a href="compare.html">가성비 대조표</a><a href="age.html">개월 수</a><a href="questions.html">질문 168</a><a href="about.html">이 화면에 대하여</a></nav></header>
+<body data-prefix="">
+<div class="wrap"><header class="top"><a class="brand" href="index.html">가성비라고 물으면</a><nav><a href="compare.html">가성비 대조표</a><a href="switch.html">전환 지수</a><a href="age.html">개월 수</a><a href="questions.html">질문 171</a><a href="plan.html">내 목록<span id="plan-count"></span></a><a href="about.html">이 화면에 대하여</a></nav></header>
 <main>
-<p class="kicker">개월 수 필터 · 질문 168개</p>
+<p class="kicker">개월 수 필터 · 질문 171개</p>
 <h1>우리 아기 개월 수로 거르기</h1>
 <p class="lead">아기가 태어난 날을 넣으면, GenRank.com 질문 문장에 적힌 나이(신생아·백일·돌·3세·5세·초등)를 기준으로 지금 시기에 맞는 질문만 모아 드립니다.
 나이는 질문 원문의 낱말에서만 가져오고, 없으면 “나이 무관”으로 둡니다.</p>
 <div class="searchbox"><input id="birth" type="date" aria-label="태어난 날"><button class="btn" id="bfilter" type="button">거르기</button></div>
 <div id="age-out" aria-live="polite"></div>
+<p class="small">나온 브랜드를 눌러 <b>＋ 살 것 담기</b>로 모으면 <a href="plan.html">내 살 것 목록·예산 계산기</a>에서 합계와 남는 예산을 봅니다.</p>
 <p class="small">이 화면은 브라우저에서만 계산합니다(태어난 날은 어디에도 보내지 않습니다). 데이터: GenRank.com API v2, 2026-12-20 주 측정 · 출처: GenRank.com</p>
-</main><footer class="foot"><p>수치는 모두 GenRank.com API v2 (방법론 v7.2)의 2026-12-20 주 응답에서 계산했습니다. 화면의 순위·비율은 저희가 다시 센 값이며 GenRank.com의 공식 발표가 아닙니다. <a href="https://www.genrank.com/ko-kr/contest">GenRank.com 개발·영상 공모전 2027</a> 출품작 · 출처: GenRank.com</p></footer></div>
+</main><footer class="foot"><p>수치는 모두 GenRank.com API v2 (방법론 v7.2)의 2026-12-20 주 응답에서 계산했습니다. 화면의 순위·비율은 저희가 다시 센 값이며 GenRank.com의 공식 발표가 아닙니다. <a href="https://www.genrank.com/ko-kr/contest">GenRank.com 개발·영상 공모전 2027</a> 출품작 · 출처: GenRank.com</p><p class="status-line" id="data-status" aria-live="polite">데이터 상태 확인 중…</p></footer></div>
 
+<script src="assets/plan.js"></script>
 <script src="assets/age.js"></script>
 <script>
 (function(){
@@ -42,6 +44,12 @@
     return m;
   }
   function run(){
+    if (!items.length){ out.innerHTML = '<div class="note">질문 목록 데이터를 불러오지 못했습니다. <button class="abtn sm" type="button" onclick="location.reload()">다시 불러오기</button></div>'; return; }
+    if (!birth || !birth.value){ out.innerHTML = '<p class="small">태어난 날을 먼저 골라 주세요.</p>'; return; }
+    out.innerHTML = '<div class="skel" style="width:60%"></div><div class="skel" style="width:90%"></div><div class="skel" style="width:75%"></div>';
+    setTimeout(render, 30);
+  }
+  function render(){
     var m = monthsFrom(birth.value);
     if (m === null){ out.innerHTML = '<p class="small">태어난 날을 먼저 골라 주세요.</p>'; return; }
     var hit = [], rest = [];
@@ -51,17 +59,24 @@
       else if (it.lo === null) rest.push(it);
     }
     var html = '<p class="bignum">' + m + '<small>개월 차 · 이 시기 질문 ' + hit.length + '개</small></p>';
+    html += '<p class="small">마음에 드는 브랜드는 바로 <b>＋ 살 것 담기</b>로 모아 <a href="plan.html">내 살 것 목록·예산 계산기</a>에서 합계를 볼 수 있습니다.</p>';
     if (!hit.length){
       html += '<p class="small">질문 문장에 이 나이(개월)를 적은 GenRank.com 질문은 아직 없습니다. 나이와 상관없는 질문 ' + rest.length + '개는 아래 목록과 <a href="questions.html">질문 전체</a>에서 볼 수 있습니다.</p>';
     } else {
-      html += '<ol class="plain">';
+      html += '<ul class="plain">';
       for (var j=0;j<hit.length;j++){
         var h = hit[j];
-        html += '<li><div><a class="qtext" href="q/' + h.s + '.html">' + esc(h.t) + '</a>' +
-                '<div class="small">' + esc(h.c) + ' · ' + esc(h.kw) + ' · 1위 ' + esc(h.w) + '</div></div>' +
-                '<span class="rank-num"><a href="' + 'https://www.genrank.com/ko-kr/q/' + h.s + '">GenRank ↗</a></span></li>';
+        html += '<li><div><a class="qtext" href="q/' + esc(h.s) + '.html">' + esc(h.t) + '</a>' +
+                '<div class="small">' + esc(h.c) + ' · ' + esc(h.kw) + ' · 1위 ' + esc(h.w) + '</div>' +
+                '<div class="act-btns q-act">' +
+                '<a class="abtn sm" href="' + esc(h.d) + '" target="_blank" rel="noopener">다나와 ↗</a>' +
+                '<a class="abtn sm" href="' + esc(h.n) + '" target="_blank" rel="noopener">네이버 쇼핑 ↗</a>' +
+                '<a class="abtn sm" href="' + esc(h.k) + '" target="_blank" rel="noopener">쿠팡 ↗</a>' +
+                '<button class="abtn sm primary" type="button" data-plan-add data-id="' + esc(h.s + '__' + h.bs) + '" data-brand="' + esc(h.w) + '" data-cat="' + esc(h.c) + '" data-q="' + esc(h.t) + '" data-url="q/' + esc(h.s) + '.html" data-danawa="' + esc(h.d) + '" data-naver="' + esc(h.n) + '" data-coupang="' + esc(h.k) + '">＋ 살 것 담기</button>' +
+                '</div></div>' +
+                '<span class="rank-num"><a href="' + 'https://www.genrank.com/ko-kr/q/' + esc(h.s) + '">GenRank ↗</a></span></li>';
       }
-      html += '</ol>';
+      html += '</ul>';
     }
     html += '<p class="small">나이와 상관없는 질문 ' + rest.length + '개: <a href="questions.html">질문 전체 보기 →</a></p>';
     out.innerHTML = html;

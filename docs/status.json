@@ -1,0 +1,14 @@
+{
+ "week_start": "2026-12-20",
+ "methodology": "7.2",
+ "last_refresh": {
+  "status": "ok",
+  "finished_at": "2026-12-23 14:24 KST",
+  "note": "GenRank API 갱신 완료 (171개 질문 · 47회 호출)",
+  "week_start": "2026-12-20",
+  "questions": 171,
+  "categories": 19,
+  "api_calls": 47
+ },
+ "source": "GenRank.com API v2"
+}

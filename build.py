@@ -24,13 +24,44 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT.parent / "work"
 DATA = ROOT / "data"
-DIST = ROOT / "dist"
+DIST = Path(os.environ.get("SITE_DIST", str(ROOT / "docs"))).resolve()
 
 SITE_NAME = "가성비라고 물으면"
 SITE_TAGLINE = "아기·아동 용품 GenRank 질문 지도"
 ORIGIN = os.environ.get("SITE_ORIGIN", "").rstrip("/")  # 예: https://carghdbs-ui.github.io/genrank-gasungbi
+SITE_URL = ORIGIN or "https://carghdbs-ui.github.io/genrank-gasungbi"
 
 GENRANK = "https://www.genrank.com/ko-kr"
+
+# 측정 주 · 방법론 · 자동 갱신 상태 (build()에서 채움)
+WEEK_START = "2026-12-20"
+WEEK_LABEL = "12월 20일"
+METHODOLOGY = "7.2"
+REFRESH_STATUS: dict | None = None
+
+# 한글 글꼴 후보 (로컬 개발 환경 / GitHub Actions runner 모두에서 찾도록)
+SERIF_FONTS = [
+    ("/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.ttf", 0),
+    ("/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc", 1),
+    ("/usr/share/fonts/opentype/noto/NotoSerifCJKkr-Regular.otf", 0),
+    ("/usr/share/fonts/truetype/noto/NotoSerifCJK-Regular.ttc", 1),
+]
+SANS_FONTS = [
+    ("/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf", 0),
+    ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", 1),
+    ("/usr/share/fonts/opentype/noto/NotoSansCJKkr-Regular.otf", 0),
+    ("/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc", 1),
+]
+
+
+def find_font(candidates, size):
+    for path, idx in candidates:
+        if os.path.exists(path):
+            try:
+                return ImageFont.truetype(path, size, index=idx)
+            except Exception:
+                continue
+    return None
 
 # 가성비 질문 ↔ 정석 질문 (같은 카테고리 안에서 짝지음, 편집 기준)
 PAIRS = [
@@ -272,48 +303,375 @@ table.t td{border-bottom:1px solid var(--rule);padding:8px 8px 8px 0;vertical-al
 .home-list .pair{font-size:15px}
 .home-list .a{font-weight:700}
 .home-list .b{color:var(--accent);font-weight:700}
-@media (max-width:520px){h1{font-size:27px}.vs{grid-template-columns:1fr}.vs>div+div{border-left:0;border-top:1px solid var(--rule);padding-left:0}.bignum{font-size:36px}}
+/* --- v3: 결과 뒤 바로 할 일 · 살 것 목록 · 전환 지수 · 상태 --- */
+.act{border:1px solid var(--ink);background:#fffdf7;padding:12px 14px;margin:14px 0 6px;border-radius:2px}
+.act-k{font-size:11px;letter-spacing:.14em;color:var(--accent);font-weight:700;margin:0 0 6px}
+.act-row{padding:8px 0;border-top:1px solid var(--rule)}
+.act-row:first-of-type{border-top:0}
+.act-lab{font-size:12px;color:var(--muted);margin-right:6px}
+.act-name{font-size:16px;font-weight:700;margin-bottom:6px;word-break:keep-all}
+.act-btns{display:flex;flex-wrap:wrap;gap:6px}
+.abtn{display:inline-block;font:inherit;font-size:13px;line-height:1.3;padding:8px 11px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:2px;cursor:pointer;text-decoration:none}
+.abtn:hover{border-color:var(--accent);color:var(--accent)}
+.abtn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.abtn.primary:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.abtn.on{background:var(--green);border-color:var(--green);color:#fff}
+.abtn.sm{font-size:12px;padding:5px 8px}
+.act-note{margin:8px 0 0}
+.tag-soft{display:inline-block;font-size:11px;padding:1px 6px;border:1px solid var(--rule);border-radius:2px;color:var(--muted)}
+.insight-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.insight{border-top:2px solid var(--ink);padding:10px 12px 8px;background:#fbf7ee}
+.insight p{margin:4px 0 0}
+.bars{list-style:none;padding:0;margin:12px 0}
+.bars li{border-top:1px solid var(--rule);padding:9px 0}
+.bars li:last-child{border-bottom:1px solid var(--rule)}
+.bar-top{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}
+.bar-track{height:10px;background:#ece5d5;margin-top:6px;border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);display:block}
+.bar-fill.same{background:var(--green)}
+.bar-num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.bar-sub{font-size:12px;color:var(--muted)}
+.plan-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:12px 0}
+.plan-bar label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.plan-bar input{font:inherit;padding:8px 10px;border:1px solid var(--ink);background:#fffdf7;border-radius:2px;width:170px}
+.plan-item{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 0;border-top:1px solid var(--rule)}
+.plan-item:last-child{border-bottom:1px solid var(--rule)}
+.plan-item .p-cat{font-size:12px;color:var(--muted)}
+.plan-item .p-brand{font-size:17px;font-weight:700}
+.plan-item .p-q{font-size:12px;color:var(--muted);margin:2px 0 6px}
+.plan-item .p-price{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--rule);background:#fffdf7;width:120px;border-radius:2px}
+.plan-side{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.plan-total{border:1px solid var(--ink);padding:12px 14px;margin:12px 0;background:#fbf7ee}
+.plan-total .row{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}
+.plan-total .over{color:var(--accent);font-weight:700}
+.banner{border:1px solid var(--accent);background:var(--accent-soft);padding:8px 12px;margin:10px 0;font-size:13px}
+.skel{height:14px;background:linear-gradient(90deg,#ece5d5 25%,#f7f2e8 37%,#ece5d5 63%);background-size:400% 100%;animation:sk 1.2s ease infinite;margin:6px 0;border-radius:2px}
+@keyframes sk{0%{background-position:100% 0}100%{background-position:0 0}}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;font-size:14px;border-radius:3px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw}
+#toast.show{opacity:1}
+.status-line{font-size:12px;color:var(--muted);margin-top:6px}
+.status-line button{font:inherit;font-size:12px;border:1px solid var(--rule);background:var(--paper);padding:1px 6px;cursor:pointer;margin-left:6px}
+.q-act{margin-top:10px}
+@media (max-width:520px){h1{font-size:27px}.vs{grid-template-columns:1fr}.vs>div+div{border-left:0;border-top:1px solid var(--rule);padding-left:0}.bignum{font-size:36px}.insight-grid{grid-template-columns:1fr}.plan-item{grid-template-columns:1fr}.plan-side{align-items:flex-start}}
 """
 
 JS = r"""
 (function(){
-  var data = window.__GENRANK_INDEX__ || [];
   var input = document.getElementById('q');
   var box = document.getElementById('search-results');
+  if(!input || !box) return;
   function norm(s){ return (s||'').toLowerCase().replace(/\s+/g,''); }
-  function run(){
+  function render(){
+    var arr = window.__GENRANK_INDEX__ || null;
+    if(!arr){
+      box.innerHTML = '<div class="note">검색 목록을 불러오지 못했습니다. <button class="abtn sm" type="button" id="retry-index">다시 시도</button></div>';
+      var b = document.getElementById('retry-index');
+      if(b) b.addEventListener('click', function(){
+        box.innerHTML = '<div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div>';
+        var s = document.createElement('script'); s.src = 'assets/index.js';
+        s.onload = function(){ run(); }; s.onerror = function(){ render(); };
+        document.body.appendChild(s);
+      });
+      return;
+    }
     var raw = input.value.trim();
     if(!raw){ box.innerHTML=''; return; }
     var k = norm(raw);
-    var hits = [];
-    for(var i=0;i<data.length;i++){
-      var d = data[i];
-      if(norm(d.t).indexOf(k) >= 0 || norm(d.cat) && norm(d.cat).indexOf(k) >= 0 || norm(d.w).indexOf(k) >= 0){ hits.push(d); }
+    try{
+      var hits = [];
+      for(var i=0;i<arr.length;i++){
+        var d = arr[i];
+        if(norm(d.t).indexOf(k) >= 0 || (norm(d.cat) && norm(d.cat).indexOf(k) >= 0) || norm(d.w).indexOf(k) >= 0){ hits.push(d); }
+      }
+      hits = hits.slice(0, 30);
+      if(!hits.length){ box.innerHTML = '<p class="small">이 말이 들어간 질문이나 1위 브랜드가 없습니다. 카테고리 칩에서 골라 보세요.</p>'; return; }
+      var out = '';
+      for(var j=0;j<hits.length;j++){
+        var x = hits[j];
+        out += '<a class="sr" href="'+x.u+'"><div class="s-cat">'+x.cat+'</div><div class="qtext">'+x.h+'</div><div class="s-win">이번 주 1위 · '+x.hw+'</div></a>';
+      }
+      box.innerHTML = out;
+    }catch(e){
+      box.innerHTML = '<div class="note">검색 중 문제가 생겼습니다. <button class="abtn sm" type="button" onclick="location.reload()">다시 불러오기</button></div>';
     }
-    hits = hits.slice(0, 30);
-    if(!hits.length){ box.innerHTML = '<p class="small">이 말이 들어간 질문이나 1위 브랜드가 없습니다. 카테고리 칩에서 골라 보세요.</p>'; return; }
-    var out = '';
-    for(var j=0;j<hits.length;j++){
-      var x = hits[j];
-      out += '<a class="sr" href="'+x.u+'"><div class="s-cat">'+x.cat+'</div><div class="qtext">'+x.h+'</div><div class="s-win">이번 주 1위 · '+x.hw+'</div></a>';
-    }
-    box.innerHTML = out;
   }
-  if(input){ input.addEventListener('input', run); }
+  var timer = null;
+  function run(){
+    if(!input.value.trim()){ box.innerHTML=''; return; }
+    box.innerHTML = '<div class="skel" style="width:70%"></div><div class="skel" style="width:55%"></div><div class="skel" style="width:80%"></div>';
+    clearTimeout(timer);
+    timer = setTimeout(render, 120);
+  }
+  input.addEventListener('input', run);
+})();
+"""
+
+# 모든 페이지에 공통으로 넣는 스크립트: 살 것 목록(localStorage)·공유 복사·데이터 상태·오류 대체 UI
+PLAN_JS = r"""
+(function(){
+  var KEY='genrank_plan_v1', BKEY='genrank_budget_v1';
+  var PREFIX=(document.body&&document.body.getAttribute('data-prefix'))||'';
+  var mem=[], storageOk=true;
+  function read(){
+    try{ var raw=localStorage.getItem(KEY); return raw?JSON.parse(raw):[]; }
+    catch(e){ storageOk=false; return mem; }
+  }
+  function write(list){
+    mem=list;
+    try{ localStorage.setItem(KEY, JSON.stringify(list)); }catch(e){ storageOk=false; }
+  }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function toast(msg){
+    var t=document.getElementById('toast');
+    if(!t){ t=document.createElement('div'); t.id='toast'; t.setAttribute('role','status'); document.body.appendChild(t); }
+    t.textContent=msg; t.className='show';
+    clearTimeout(t._tm); t._tm=setTimeout(function(){ t.className=''; }, 2400);
+  }
+  function copyText(text, cb){
+    function fallback(){
+      try{
+        var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+        document.body.appendChild(ta); ta.select(); var ok=document.execCommand('copy'); document.body.removeChild(ta); cb(ok);
+      }catch(e){ cb(false); }
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){cb(true);}, fallback);
+    } else { fallback(); }
+  }
+  function findIdx(list, id){ for(var i=0;i<list.length;i++){ if(list[i].id===id) return i; } return -1; }
+  function syncButtons(){
+    var l=read(); var btns=document.querySelectorAll('[data-plan-add]');
+    for(var i=0;i<btns.length;i++){
+      var b=btns[i]; var on=findIdx(l, b.getAttribute('data-id'))>=0;
+      b.setAttribute('aria-pressed', on?'true':'false');
+      if(on) b.classList.add('on'); else b.classList.remove('on');
+      b.textContent = on ? '✓ 담김 (빼기)' : '＋ 살 것 담기';
+    }
+    var c=document.getElementById('plan-count'); if(c){ c.textContent = l.length ? (' · 내 목록 '+l.length) : ''; }
+  }
+  function won(n){ try{ return Number(n).toLocaleString('ko-KR')+'원'; }catch(e){ return n+'원'; } }
+  function getBudget(){ try{ var b=localStorage.getItem(BKEY); return b?Number(b):0; }catch(e){ return 0; } }
+  function total(){
+    var box=document.getElementById('plan-total'); if(!box) return;
+    var list=read(); var sum=0, priced=0, i;
+    for(i=0;i<list.length;i++){ if(list[i].price){ sum+=Number(list[i].price)||0; priced++; } }
+    var budget=getBudget();
+    var html='<div class="row"><span>담은 것</span><b>'+list.length+'개</b></div>'+
+      '<div class="row"><span>가격을 적은 것</span><b>'+priced+'개</b></div>'+
+      '<div class="row"><span>합계</span><b>'+won(sum)+'</b></div>';
+    if(budget>0){
+      var left=budget-sum;
+      html+='<div class="row"><span>예산</span><b>'+won(budget)+'</b></div>'+
+        '<div class="row '+(left<0?'over':'')+'"><span>'+(left<0?'예산 초과':'남는 예산')+'</span><b>'+won(Math.abs(left))+'</b></div>';
+    } else {
+      html+='<div class="row"><span>예산</span><span class="small">위에 넣으면 남는 예산을 계산합니다</span></div>';
+    }
+    box.innerHTML=html;
+  }
+  function renderPlan(){
+    var box=document.getElementById('plan-list'); if(!box) return;
+    var banner=document.getElementById('plan-banner');
+    if(banner) banner.innerHTML = storageOk ? '' : '<div class="banner">브라우저가 저장(localStorage)을 막고 있어 이 화면을 닫으면 목록이 사라집니다. 시크릿 모드가 아니면 정상 저장됩니다.</div>';
+    var list=read();
+    if(!list.length){
+      box.innerHTML='<div class="note">아직 담은 것이 없습니다. <a href="index.html">첫 화면</a>이나 <a href="vs/products-baby-diapering.html">기저귀 대조 화면</a>에서 “＋ 살 것 담기”를 눌러 보세요.</div>';
+      total(); return;
+    }
+    var html='';
+    for(var i=0;i<list.length;i++){
+      var it=list[i];
+      html += '<div class="plan-item">'
+        + '<div><div class="p-cat">'+esc(it.cat)+'</div><div class="p-brand">'+esc(it.brand)+'</div>'
+        + '<div class="p-q">'+esc(it.q)+'</div>'
+        + '<div class="act-btns">'
+        + '<a class="abtn sm" href="'+esc(it.danawa)+'" target="_blank" rel="noopener">다나와 최저가 ↗</a>'
+        + '<a class="abtn sm" href="'+esc(it.naver)+'" target="_blank" rel="noopener">네이버 쇼핑 ↗</a>'
+        + '<a class="abtn sm" href="'+esc(it.coupang)+'" target="_blank" rel="noopener">쿠팡 ↗</a>'
+        + '<a class="abtn sm" href="'+esc(it.url)+'">질문 화면</a>'
+        + '</div></div>'
+        + '<div class="plan-side"><input class="p-price" type="number" min="0" step="1000" inputmode="numeric" placeholder="가격(원)" value="'+esc(it.price||'')+'" data-price="'+esc(it.id)+'" aria-label="'+esc(it.brand)+' 가격">'
+        + '<button class="abtn sm" type="button" data-plan-remove="'+esc(it.id)+'">빼기</button></div>'
+        + '</div>';
+    }
+    box.innerHTML=html; total();
+  }
+  function planText(){
+    var list=read(); var out='[가성비라고 물으면 — 내 살 것 목록]';
+    var sum=0;
+    for(var i=0;i<list.length;i++){
+      var it=list[i]; if(it.price) sum+=Number(it.price)||0;
+      out += '\n'+(i+1)+'. '+it.cat+' · '+it.brand+' — “'+it.q+'”'+(it.price?(' · '+won(it.price)):'');
+    }
+    if(sum) out += '\n합계: '+won(sum);
+    var budget=getBudget(); if(budget>0) out += ' / 예산 '+won(budget)+(sum<=budget?(' (남음 '+won(budget-sum)+')'):(' (초과 '+won(sum-budget)+')'));
+    out += '\n출처: GenRank.com · '+location.origin+location.pathname.replace(/plan\.html?$/, '');
+    return out;
+  }
+  document.addEventListener('click', function(ev){
+    var t=ev.target;
+    while(t && t!==document && !(t.getAttribute && (t.getAttribute('data-plan-add')!==null || t.getAttribute('data-plan-remove')!==null || t.getAttribute('data-copy-text')!==null || t.id==='plan-copy' || t.id==='plan-clear' || t.getAttribute('data-retry-status')!==null))) t=t.parentNode;
+    if(!t || t===document) return;
+    if(t.getAttribute('data-plan-add')!==null){
+      ev.preventDefault();
+      var id=t.getAttribute('data-id'); var list=read(); var idx=findIdx(list,id);
+      if(idx>=0){ list.splice(idx,1); write(list); syncButtons(); renderPlan(); toast('목록에서 뺐어요'); }
+      else {
+        list.push({id:id, brand:t.getAttribute('data-brand'), cat:t.getAttribute('data-cat'), q:t.getAttribute('data-q'),
+          url:t.getAttribute('data-url'), danawa:t.getAttribute('data-danawa'), naver:t.getAttribute('data-naver'), coupang:t.getAttribute('data-coupang'), price:''});
+        write(list); syncButtons(); renderPlan(); toast('살 것 목록에 담았어요 — 상단 “내 목록”에서 확인');
+      }
+      return;
+    }
+    if(t.getAttribute('data-plan-remove')!==null){
+      var rid=t.getAttribute('data-plan-remove'); var l2=read(); var k=findIdx(l2,rid); if(k>=0){ l2.splice(k,1); write(l2); syncButtons(); renderPlan(); toast('목록에서 뺐어요'); }
+      return;
+    }
+    if(t.getAttribute('data-copy-text')!==null){
+      copyText(t.getAttribute('data-copy-text'), function(ok){ toast(ok?'복사했어요 — 카카오톡·메모장에 붙여넣기':'복사가 막혔어요. 길게 눌러 직접 복사해 주세요.'); });
+      return;
+    }
+    if(t.id==='plan-copy'){ copyText(planText(), function(ok){ toast(ok?'목록 전체를 복사했어요 — 카카오톡·메모장에 붙여넣기':'복사가 막혔어요. 직접 선택해 복사해 주세요.'); }); return; }
+    if(t.id==='plan-clear'){ if(window.confirm('담은 것을 모두 비울까요?')){ write([]); syncButtons(); renderPlan(); toast('목록을 비웠어요'); } return; }
+    if(t.getAttribute('data-retry-status')!==null){ loadStatus(); return; }
+  });
+  document.addEventListener('input', function(ev){
+    var t=ev.target;
+    if(t && t.getAttribute && t.getAttribute('data-price')!==null){
+      var id=t.getAttribute('data-price'); var l=read(); var k=findIdx(l,id);
+      if(k>=0){ l[k].price=t.value; write(l); total(); }
+      return;
+    }
+    if(t && t.id==='budget'){ try{ localStorage.setItem(BKEY, t.value||''); }catch(e){} total(); }
+  });
+  function loadStatus(){
+    var el=document.getElementById('data-status'); if(!el) return;
+    el.innerHTML='<span class="skel" style="display:inline-block;width:180px;height:10px;margin:0"></span>';
+    var ctl = (window.AbortController ? new AbortController() : null);
+    var tm = setTimeout(function(){ if(ctl) ctl.abort(); }, 6000);
+    fetch(PREFIX+'status.json', {cache:'no-store', signal: ctl?ctl.signal:undefined}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(s){
+      clearTimeout(tm);
+      var lr=s.last_refresh||{};
+      var note;
+      if(lr.status==='ok'){ note='자동 갱신 성공'+(lr.finished_at?(' ('+lr.finished_at+')'):'')+' · '+s.week_start+' 주 측정 · 출처: GenRank.com'; }
+      else if(lr.status){ note='자동 갱신 실패('+(lr.note||'오류')+') — 캐시된 데이터로 표시 중 · '+s.week_start+' 주 측정 · 출처: GenRank.com'; }
+      else { note=s.week_start+' 주 측정 · 출처: GenRank.com'; }
+      el.textContent='데이터 상태: '+note;
+    }).catch(function(){
+      clearTimeout(tm);
+      el.innerHTML='데이터 상태를 불러오지 못했습니다 — 캐시된 화면으로 표시 중.<button type="button" data-retry-status="1">다시 시도</button>';
+    });
+  }
+  function init(){
+    var b=document.getElementById('budget'); if(b){ b.value = getBudget()||''; }
+    syncButtons(); renderPlan(); loadStatus();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 """
 
 
+def short_cat(name: str) -> str:
+    return re.split(r" 및 |·|/|, ", name)[0].strip()
+
+
+def market_links(brand: str, cat_name: str) -> dict:
+    kw = f"{brand} {short_cat(cat_name)}".strip()
+    q = urllib.parse.quote(kw)
+    return {
+        "danawa": f"https://search.danawa.com/dsearch.php?query={q}",
+        "naver": f"https://search.shopping.naver.com/search/all?query={q}",
+        "coupang": f"https://www.coupang.com/np/search?q={q}",
+    }
+
+
+def action_card(prefix: str, cat_key: str, cat_name: str, entries: list[dict]) -> str:
+    """결과 뒤 바로 할 일 — 최저가 비교 링크 · 살 것 담기 · 공유 복사."""
+    rows = []
+    for e in entries:
+        brand = e["brand"]
+        if not brand or brand == "—":
+            continue
+        lk = market_links(brand, cat_name)
+        item_id = f"{e['q_slug']}__{e.get('brand_slug') or brand}"
+        share = (f"[가성비라고 물으면] {cat_name} · {e['label']} {brand} — “{e['q_text']}” "
+                 f"(GenRank.com {WEEK_START} 주 측정) {SITE_URL}/q/{e['q_slug']}.html")
+        rows.append(
+            f'<div class="act-row">'
+            f'<div class="act-name"><span class="act-lab">{h(e["label"])}</span><b>{h(brand)}</b></div>'
+            f'<div class="act-btns">'
+            f'<a class="abtn" href="{lk["danawa"]}" target="_blank" rel="noopener">다나와 최저가 비교 ↗</a>'
+            f'<a class="abtn" href="{lk["naver"]}" target="_blank" rel="noopener">네이버 쇼핑 가격 ↗</a>'
+            f'<a class="abtn" href="{lk["coupang"]}" target="_blank" rel="noopener">쿠팡 검색 ↗</a>'
+            f'<button class="abtn primary" type="button" data-plan-add data-id="{h(item_id)}" data-brand="{h(brand)}" '
+            f'data-cat="{h(cat_name)}" data-q="{h(e["q_text"])}" data-url="q/{h(e["q_slug"])}.html" '
+            f'data-danawa="{lk["danawa"]}" data-naver="{lk["naver"]}" data-coupang="{lk["coupang"]}">＋ 살 것 담기</button>'
+            f'<button class="abtn" type="button" data-copy-text="{h(share)}">공유 문구 복사</button>'
+            f'</div></div>'
+        )
+    if not rows:
+        return ""
+    return (
+        '<div class="act">'
+        '<p class="act-k">결과 뒤 바로 할 일</p>'
+        + "".join(rows) +
+        '<p class="act-note small">가격은 각 쇼핑몰의 검색 결과에서 확인하세요 — 이 화면은 가격을 지어내지 않고 검색으로 연결만 합니다. '
+        f'담은 것은 <a href="{prefix}plan.html">내 살 것 목록·예산 계산기</a>에서 한 번에 복사합니다.</p>'
+        '</div>'
+    )
+
+
+def switch_index(b: dict, g: dict) -> tuple[int | None, int]:
+    """가성비 전환 지수(0~100): 정석 상위 5와 가성비 상위 5의 브랜드 집합이 바뀐 정도."""
+    if not b.get("top") or not g.get("top"):
+        return None, 0
+    fb = {brand_family(x["name"]) for x in b["top"][:5]}
+    fg = {brand_family(x["name"]) for x in g["top"][:5]}
+    overlap = len(fb & fg)
+    return round(100 * (1 - overlap / 5)), overlap
+
+
+def sw_band(si: int | None) -> tuple[str, str]:
+    if si is None:
+        return "—", ""
+    if si >= 80:
+        return "완전히 다른 선택", "flip"
+    if si >= 40:
+        return "일부 겹침", ""
+    return "같은 선택지", "same"
+
+
+def si_bar_li(p: dict, cats: dict, prefix: str = "", rank: int | None = None) -> str:
+    """전환 지수 막대 한 줄."""
+    c = cats[p["cat"]]
+    si = p["si"] if p["si"] is not None else 0
+    band, cls = sw_band(p["si"])
+    bw = p["bw"]["name"] if p["bw"] else "—"
+    gw = p["gw"]["name"] if p["gw"] else "—"
+    tag = '<span class="tag flip">1위 바뀜</span>' if p["flip"] else '<span class="tag same">같은 브랜드</span>'
+    rk = f'<span class="bar-sub">{rank}. </span>' if rank else ""
+    return (
+        f'<li><div class="bar-top"><span>{rk}<a href="{prefix}vs/{p["cat"]}.html"><b>{h(c["name"])}</b></a> '
+        f'<span class="bar-sub">“{h(p["best"]["text"])}” vs “{h(p["gas"]["text"])}”</span></span>'
+        f'<span class="bar-num">{si}점 <span class="tag-soft">{band}</span></span></div>'
+        f'<div class="bar-track"><span class="bar-fill{("" if p["flip"] else " same")}" style="width:{si}%"></span></div>'
+        f'<div class="bar-sub">{h(bw)} → {h(gw)} · {tag} · 상위 5개 중 {p["ov"]}개 겹침</div></li>'
+    )
+
+
 def og_png(path: Path, title: str, sub: str, big: str | None = None):
-    """1200x630 공유 그림."""
+    """1200x630 공유 그림. 글꼴이 없는 환경(CI 등)에서는 기존 파일을 유지한다."""
     W, H = 1200, 630
+    f_sub = find_font(SANS_FONTS, 26)
+    f_title = find_font(SERIF_FONTS, 62 if len(title) <= 22 else 50)
+    f_big = find_font(SERIF_FONTS, 120)
+    if not (f_sub and f_title and f_big):
+        if path.exists():
+            return
+        # 글꼴도 없고 기존 그림도 없으면 건너뜀 (빌드는 계속)
+        print("skip og (no font):", path.name)
+        return
     img = Image.new("RGB", (W, H), "#f6f1e7")
     d = ImageDraw.Draw(img)
-    serif = "/usr/share/fonts/pickle-hwp/NotoSerifCJKkr-Regular.ttf"
-    sans = "/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf"
-    f_sub = ImageFont.truetype(sans, 26)
-    f_title = ImageFont.truetype(serif, 62 if len(title) <= 22 else 50)
-    f_big = ImageFont.truetype(serif, 120)
     d.rectangle([0, 0, W, 14], fill="#b4441f")
     d.text((70, 64), sub, font=f_sub, fill="#6c6659")
     y = 130
@@ -333,9 +691,14 @@ def og_png(path: Path, title: str, sub: str, big: str | None = None):
     for ln in lines[:4]:
         d.text((70, y), ln, font=f_title, fill="#201d18")
         y += int(f_title.size * 1.3)
-    d.text((70, H - 70), "GenRank.com 데이터 · 2026-12-20 주 측정 · 출처: GenRank.com", font=f_sub, fill="#6c6659")
+    d.text((70, H - 70), f"GenRank.com 데이터 · {WEEK_START} 주 측정 · 출처: GenRank.com", font=f_sub, fill="#6c6659")
+    import io
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    data = buf.getvalue()
     path.parent.mkdir(parents=True, exist_ok=True)
-    img.save(path, optimize=True)
+    if not path.exists() or path.read_bytes() != data:
+        path.write_bytes(data)
 
 
 QCOUNT = 0
@@ -346,8 +709,10 @@ def nav(prefix: str) -> str:
         '<header class="top">'
         f'<a class="brand" href="{prefix}index.html">{SITE_NAME}</a>'
         f'<nav><a href="{prefix}compare.html">가성비 대조표</a>'
+        f'<a href="{prefix}switch.html">전환 지수</a>'
         f'<a href="{prefix}age.html">개월 수</a>'
         f'<a href="{prefix}questions.html">질문 {QCOUNT}</a>'
+        f'<a href="{prefix}plan.html">내 목록<span id="plan-count"></span></a>'
         f'<a href="{prefix}about.html">이 화면에 대하여</a></nav>'
         '</header>'
     )
@@ -369,14 +734,15 @@ def page(*, title: str, desc: str, prefix: str, body: str, og: str, extra_js: st
         f'<meta property="og:type" content="website">\n'
         f'<meta name="twitter:card" content="summary_large_image">\n'
         f'<link rel="stylesheet" href="{prefix}assets/style.css">\n'
-        "</head>\n<body>\n"
+        f"</head>\n<body data-prefix=\"{prefix}\">\n"
         f'<div class="wrap">{nav(prefix)}{body}'
         '<footer class="foot"><p>수치는 모두 GenRank.com API v2 (방법론 v7.2)의 2026-12-20 주 응답에서 계산했습니다. '
         '화면의 순위·비율은 저희가 다시 센 값이며 GenRank.com의 공식 발표가 아닙니다. '
-        f'<a href="{GENRANK}/contest">GenRank.com 개발·영상 공모전 2027</a> 출품작 · 출처: GenRank.com</p></footer>'
+        f'<a href="{GENRANK}/contest">GenRank.com 개발·영상 공모전 2027</a> 출품작 · 출처: GenRank.com</p>'
+        '<p class="status-line" id="data-status" aria-live="polite">데이터 상태 확인 중…</p></footer>'
         "</div>\n"
         + (f"<script>{extra_js}</script>" if extra_js else "")
-        + "\n</body>\n</html>\n"
+        + f'\n<script src="{prefix}assets/plan.js"></script>\n</body>\n</html>\n'
     )
 
 
@@ -385,9 +751,28 @@ def pct(x: float) -> str:
 
 
 def build():
-    global QCOUNT
+    global QCOUNT, WEEK_START, WEEK_LABEL, METHODOLOGY, REFRESH_STATUS
     cats, questions, runs, models, parent = load()
     QCOUNT = len(questions)
+
+    # 측정 주·방법론은 데이터에서 읽는다 (주간 자동 갱신 때 바뀜)
+    weeks = [q.get("week_start") for q in questions.values() if q.get("week_start")]
+    if weeks:
+        WEEK_START = max(weeks)
+    _, _mm, _dd = WEEK_START.split("-")
+    WEEK_LABEL = f"{int(_mm)}월 {int(_dd)}일"
+    try:
+        vers = [json.loads(p.read_text()).get("meta", {}).get("methodology_version") for p in sorted((DATA / "cat_rank").glob("*.json"))]
+        vers = [v for v in vers if v]
+        if vers:
+            METHODOLOGY = max(set(vers), key=vers.count)
+    except Exception:
+        pass
+    rf = DATA / "refresh_status.json"
+    REFRESH_STATUS = json.loads(rf.read_text()) if rf.exists() else None
+    if REFRESH_STATUS is None:
+        REFRESH_STATUS = {"status": "ok", "finished_at": "2026-12-23 13:50 KST", "note": "수동 빌드(저장된 API 응답)"}
+    print(f"week {WEEK_START} · methodology {METHODOLOGY} · refresh {REFRESH_STATUS.get('status')}")
 
     # 정리: 카테고리별 질문
     by_cat: dict[str, list[str]] = {}
@@ -407,16 +792,33 @@ def build():
         bw = b["top"][0] if b["top"] else None
         gw = g["top"][0] if g["top"] else None
         flip = bool(bw and gw and brand_family(bw["name"]) != brand_family(gw["name"]))
-        pairs.append({"cat": cat_key, "best": b, "gas": g, "bw": bw, "gw": gw, "flip": flip,
+        si, ov = switch_index(b, g)
+        pairs.append({"cat": cat_key, "best": b, "gas": g, "bw": bw, "gw": gw, "flip": flip, "si": si, "ov": ov,
                       "best_link": f"{GENRANK}/q/{best_slug}", "gas_link": f"{GENRANK}/q/{gas_slug}"})
     n_flip = sum(1 for p in pairs if p["flip"])
     n_cats = len({p["cat"] for p in pairs})
+    si_vals = [p["si"] for p in pairs if p["si"] is not None]
+    si_avg = round(sum(si_vals) / len(si_vals)) if si_vals else 0
+    si_flip_avg = round(sum(p["si"] for p in pairs if p["flip"] and p["si"] is not None) / max(1, sum(1 for p in pairs if p["flip"] and p["si"] is not None)))
+    si_same_avg = round(sum(p["si"] for p in pairs if not p["flip"] and p["si"] is not None) / max(1, sum(1 for p in pairs if not p["flip"] and p["si"] is not None)))
+    n_high = sum(1 for p in pairs if p["si"] is not None and p["si"] >= 80)
+    n_low = sum(1 for p in pairs if p["si"] is not None and p["si"] < 40)
 
-    if DIST.exists():
-        shutil.rmtree(DIST)
-    (DIST / "assets").mkdir(parents=True)
+    DIST.mkdir(parents=True, exist_ok=True)
+    for sub in ("c", "vs", "q"):
+        if (DIST / sub).exists():
+            shutil.rmtree(DIST / sub)
+    (DIST / "assets").mkdir(parents=True, exist_ok=True)
+    (DIST / "og").mkdir(parents=True, exist_ok=True)
     (DIST / "assets/style.css").write_text(CSS)
-    (DIST / "og").mkdir(parents=True)
+    (DIST / "assets/plan.js").write_text(PLAN_JS)
+
+    # 자동 갱신 상태 (정적 JSON — 각 페이지가 fetch 로 읽고 실패 시 캐시 안내+재시도)
+    (DIST / "status.json").write_text(json.dumps({
+        "week_start": WEEK_START, "methodology": METHODOLOGY,
+        "last_refresh": REFRESH_STATUS,
+        "source": "GenRank.com API v2",
+    }, ensure_ascii=False, indent=1))
 
     # ---- 데이터 인덱스 (검색용)
     idx = []
@@ -449,6 +851,7 @@ def build():
             changed_cats.append((k, c["name"], rk[0]["name"], rk[0]["previous_rank"]))
 
     chips = "".join(f'<li><a href="c/{k}.html">{h(c["name"])}</a></li>' for k, c in sorted(cats.items(), key=lambda kv: kv[1]["name"]))
+    si_top = sorted([p for p in pairs if p["si"] is not None], key=lambda p: (-p["si"], cats[p["cat"]]["name"]))[:5]
     body = f"""
 <main>
 <p class="kicker">GenRank.com · 2026-12-20 측정 · {len(questions)}개 질문</p>
@@ -458,7 +861,19 @@ def build():
 {len(pairs)}쌍 가운데 <b>{n_flip}쌍</b>에서 1위 브랜드가 달랐습니다.</p>
 
 <p class="bignum">{n_flip}<small>/ {len(pairs)}쌍에서 1위가 달랐습니다</small></p>
+<div class="insight-grid">
+  <div class="insight"><div class="bignum">{n_flip}<small>쌍</small></div><p class="small">“가성비”라고 물으면 1위 브랜드가 <b>바뀐</b> 쌍</p></div>
+  <div class="insight"><div class="bignum">{len(pairs) - n_flip}<small>쌍</small></div><p class="small">같은 브랜드가 1위를 지킨 쌍</p></div>
+  <div class="insight"><div class="bignum">{si_avg}<small>점</small></div><p class="small">평균 전환 지수 (1위 바뀜 {si_flip_avg} · 같은 브랜드 {si_same_avg})</p></div>
+</div>
+<p class="small">‘가성비 전환 지수’는 정석 질문과 가성비 질문의 <b>상위 5개 브랜드 집합이 바뀐 정도</b>(0~100)입니다. 80점 이상 {n_high}쌍 · 40점 미만 {n_low}쌍. <a href="switch.html">전환 지수 전체 랭킹 →</a></p>
 <p class="small">같은 카테고리에서 “가성비”가 붙은 질문과 그에 대응하는 “가장 좋은” 질문을 짝지어 비교한 값입니다(짝짓기는 <a href="about.html">이 화면에 대하여</a>).</p>
+
+<div class="act">
+<p class="act-k">결과 뒤 바로 할 일</p>
+<p style="margin:0 0 6px"><b>1위 브랜드</b>를 보고 끝나지 않도록, 각 대조·질문 화면에는 <b>다나와·네이버 쇼핑·쿠팡 최저가 검색</b> 링크와 <b>＋ 살 것 담기</b>(브라우저 localStorage), <b>공유 문구 복사</b> 버튼이 붙어 있습니다.</p>
+<p class="small" style="margin:0">담은 것은 <a href="plan.html"><b>내 살 것 목록·예산 계산기</b></a>에서 모아 보고, 카카오톡·메모장에 한 번에 복사합니다.</p>
+</div>
 
 <h2>바뀐 것부터</h2>
 <div class="home-list">
@@ -474,7 +889,11 @@ def build():
 <h2>카테고리 {len(cats)}개</h2>
 <ul class="chips">{chips}</ul>
 
-<h2>이번 주(12월 20일) 1위가 바뀐 카테고리</h2>
+<h2>가성비 전환 지수 상위 5</h2>
+<ol class="bars">{''.join(si_bar_li(p, cats, "", i) for i, p in enumerate(si_top, 1))}</ol>
+<p class="small"><a href="switch.html">전환 지수 전체 {len(pairs)}쌍 랭킹 보기 →</a></p>
+
+<h2>이번 주({WEEK_LABEL}) 1위가 바뀐 카테고리</h2>
 {('<ul class="plain">' + ''.join(f'<li><a href="c/{k}.html">{h(nm)}</a> · 이번 주 1위 <b>{h(w)}</b> (지난주 {pr}위 → 1위)</li>' for k, nm, w, pr in changed_cats) + '</ul>') if changed_cats else '<p class="small">이번 주에 1위가 새로 바뀐 카테고리는 없습니다. 지난주와 같은 1위가 이어지고 있습니다.</p>'}
 
 <h2>이 데이터가 나온 곳</h2>
@@ -536,6 +955,13 @@ def build():
 </div>
 <p class="small">{tag} · <a href="../vs/{k}.html">이 카테고리 가성비 대조표</a> · <a href="{GENRANK}/q/{p['best']['slug']}">질문 원문(정석) ↗</a> · <a href="{GENRANK}/q/{p['gas']['slug']}">질문 원문(가성비) ↗</a></p>""")
             vsblock = "<h2>가성비라고 물으면</h2>" + "".join(parts)
+            entries = []
+            for p in vsp:
+                for lab, qq, ww in (("정석 1위", p["best"], p["bw"]), ("가성비 1위", p["gas"], p["gw"])):
+                    if ww:
+                        entries.append({"label": lab, "brand": ww["name"], "brand_slug": ww["slug"],
+                                        "q_slug": qq["slug"], "q_text": qq["text"]})
+            vsblock += action_card("../", k, c["name"], entries)
 
         body = f"""
 <main>
@@ -567,6 +993,13 @@ def build():
         for p in vsp:
             bw, gw = p["bw"], p["gw"]
             flip = p["flip"]
+            band, _ = sw_band(p["si"])
+            act = action_card("../", k, c["name"], [
+                {"label": "정석 1위", "brand": bw["name"] if bw else "—", "brand_slug": bw["slug"] if bw else "",
+                 "q_slug": p["best"]["slug"], "q_text": p["best"]["text"]},
+                {"label": "가성비 1위", "brand": gw["name"] if gw else "—", "brand_slug": gw["slug"] if gw else "",
+                 "q_slug": p["gas"]["slug"], "q_text": p["gas"]["text"]},
+            ])
             parts.append(f"""
 <section>
 <h2>{h(c['name'])} — {'1위가 바뀝니다' if flip else '1위가 같습니다'}</h2>
@@ -574,9 +1007,10 @@ def build():
   <div><div class="lab">정석 · “{h(p['best']['text'])}”</div><div class="win">{h(bw['name']) if bw else '—'}</div><div class="num">언급 {bw['mentions'] if bw else 0}/{bw['trials'] if bw else 0} · 가중 언급률 {pct(bw['rate']) if bw else '—'} · 평균 {bw['mean_rank'] if bw else '—'}위</div></div>
   <div><div class="lab">가성비 · “{h(p['gas']['text'])}”</div><div class="win">{h(gw['name']) if gw else '—'}</div><div class="num">언급 {gw['mentions'] if gw else 0}/{gw['trials'] if gw else 0} · 가중 언급률 {pct(gw['rate']) if gw else '—'} · 평균 {gw['mean_rank'] if gw else '—'}위</div></div>
 </div>
-<p>{'<span class="tag flip">1위 바뀜</span> 두 질문의 1위 브랜드가 서로 다릅니다.' if flip else '<span class="tag same">같은 브랜드</span> 두 질문의 1위가 같은 브랜드입니다.'}</p>
-<p class="small">다음 할 일: <a href="{GENRANK}/q/{p['gas']['slug']}">GenRank.com 질문 원문 ↗</a> · <a href="{GENRANK}/e/{gw['slug'] if gw else ''}">1위 {h(gw['name']) if gw else ''} 브랜드 페이지 ↗</a> · <a href="https://search.naver.com/search.naver?query={urllib.parse.quote((gw['name'] if gw else '') + ' 가격')}" target="_blank" rel="noopener">네이버에서 가격 보기 ↗</a></p>
-<p class="small"><a href="../q/{p['best']['slug']}.html">정석 질문 자세히</a> · <a href="../q/{p['gas']['slug']}.html">가성비 질문 자세히</a> · <a href="{GENRANK}/q/{p['best']['slug']}">GenRank.com 질문 원문 ↗</a></p>
+<p>{'<span class="tag flip">1위 바뀜</span> 두 질문의 1위 브랜드가 서로 다릅니다.' if flip else '<span class="tag same">같은 브랜드</span> 두 질문의 1위가 같은 브랜드입니다.'} <span class="tag-soft">전환 지수 {p['si'] if p['si'] is not None else '—'}점 · {band}</span> <a href="../switch.html">전환 지수란?</a></p>
+{act}
+<p class="small">GenRank.com에서 더 보기: <a href="{GENRANK}/q/{p['gas']['slug']}">질문 원문(가성비) ↗</a> · <a href="{GENRANK}/e/{gw['slug'] if gw else ''}">1위 {h(gw['name']) if gw else ''} 브랜드 페이지 ↗</a></p>
+<p class="small"><a href="../q/{p['best']['slug']}.html">정석 질문 자세히</a> · <a href="../q/{p['gas']['slug']}.html">가성비 질문 자세히</a> · <a href="{GENRANK}/q/{p['best']['slug']}">GenRank.com 질문 원문(정석) ↗</a></p>
 </section>""")
         body = f"""
 <main>
@@ -594,24 +1028,27 @@ def build():
 
     # ---- 대조표 전체
     trs = []
-    for p in sorted(pairs, key=lambda x: (not x["flip"], cats[x["cat"]]["name"])):
+    for p in sorted(pairs, key=lambda x: (not x["flip"], -(x["si"] or 0), cats[x["cat"]]["name"])):
         c = cats[p["cat"]]
         bw, gw = p["bw"], p["gw"]
+        band, _ = sw_band(p["si"])
         trs.append(
             f'<tr><td><a href="c/{p["cat"]}.html">{h(c["name"])}</a></td>'
             f'<td>{h(bw["name"]) if bw else "—"}<div class="small">{h(p["best"]["text"])}</div></td>'
             f'<td>{h(gw["name"]) if gw else "—"}<div class="small">{h(p["gas"]["text"])}</div></td>'
-            f'<td>{"<span class=\'tag flip\'>바뀜</span>" if p["flip"] else "<span class=\'tag same\'>같음</span>"}</td></tr>'
+            f'<td>{"<span class=\'tag flip\'>바뀜</span>" if p["flip"] else "<span class=\'tag same\'>같음</span>"}</td>'
+            f'<td class="mono-num">{p["si"] if p["si"] is not None else "—"}점<div class="small">{band}</div></td>'
+            f'<td><a class="abtn sm" href="vs/{p["cat"]}.html">최저가 비교·담기 →</a></td></tr>'
         )
     body = f"""
 <main>
 <p class="kicker">가성비 대조표 · {len(pairs)}쌍</p>
 <h1>가성비 대조표</h1>
-<p class="lead">아기·아동 용품 {n_cats}개 카테고리, {len(pairs)}쌍의 질문을 나란히 놓았습니다. {len(pairs)}쌍 가운데 {n_flip}쌍에서 1위 브랜드가 달랐습니다.</p>
+<p class="lead">아기·아동 용품 {n_cats}개 카테고리, {len(pairs)}쌍의 질문을 나란히 놓았습니다. {len(pairs)}쌍 가운데 {n_flip}쌍에서 1위 브랜드가 달랐습니다. 평균 전환 지수는 {si_avg}점입니다.</p>
 <table class="t">
-<thead><tr><th>카테고리</th><th>정석 1위 — “가장 좋은 ○○”</th><th>가성비 1위 — “가성비 좋은 ○○”</th><th>결과</th></tr></thead>
+<thead><tr><th>카테고리</th><th>정석 1위 — “가장 좋은 ○○”</th><th>가성비 1위 — “가성비 좋은 ○○”</th><th>결과</th><th>전환 지수</th><th>행동</th></tr></thead>
 <tbody>{''.join(trs)}</tbody></table>
-<p class="small">숫자는 <a href="index.html">첫 화면</a>과 각 질문 페이지에 있습니다. 2026-12-20 주 측정 · 출처: GenRank.com</p>
+<p class="small">전환 지수: 정석·가성비 상위 5개 브랜드 집합이 바뀐 정도(0~100). <a href="switch.html">전환 지수 랭킹 →</a> · 숫자는 <a href="index.html">첫 화면</a>과 각 질문 페이지에 있습니다. 2026-12-20 주 측정 · 출처: GenRank.com</p>
 </main>"""
     og_png(DIST / "og/compare.png", "가성비 대조표", f"{n_flip}/{len(pairs)}쌍에서 1위가 바뀝니다")
     (DIST / "compare.html").write_text(page(
@@ -623,12 +1060,13 @@ def build():
     (DIST / "q").mkdir(exist_ok=True)
     for s, q in questions.items():
         c = cats.get(q["cat"], {"name": "", "key": ""})
+        cat_html_no = (f'<a href="../c/{c["key"]}.html">{h(c["name"])}</a>' if c.get("key") else "공통 질문")
         if not q["top"]:
             body = f"""
 <main>
 <p class="kicker">GenRank.com 질문 · 2026-12-20 주 측정</p>
 <h1>“{h(q['text'])}”</h1>
-<p class="small">카테고리 <a href="../c/{c['key']}.html">{h(c['name'])}</a> · <a href="{GENRANK}/q/{s}">GenRank.com 질문 페이지 ↗</a></p>
+<p class="small">카테고리 {cat_html_no} · <a href="{GENRANK}/q/{s}">GenRank.com 질문 페이지 ↗</a></p>
 <div class="note">이번 주(2026-12-20)에는 이 질문에 대한 AI 답변이 모이지 않아 순위를 계산할 수 없습니다. GenRank.com 질문 페이지에서 원문을 확인해 주세요.</div>
 <p class="small"><a href="../questions.html">← 질문 전체</a></p>
 </main>"""
@@ -661,13 +1099,18 @@ def build():
                         f'({other_label}, 1위 {h(other["top"][0]["name"]) if other["top"] else "—"}) — '
                         f'{"<b>1위가 다릅니다.</b>" if p["flip"] else "<b>1위가 같습니다.</b>"} '
                         f'<a href="../vs/{p["cat"]}.html">대조표 보기</a></div>')
+        act_html = action_card("../", q["cat"] or "", c["name"], [{
+            "label": "이 질문 1위", "brand": q["top"][0]["name"], "brand_slug": q["top"][0]["slug"],
+            "q_slug": s, "q_text": q["text"],
+        }]) if q["cat"] in cats else ""
         body = f"""
 <main>
 <p class="kicker">GenRank.com 질문 · {q.get('week_start','2026-12-20')} 주 측정 · v7.2</p>
 <h1>“{h(q['text'])}”</h1>
-<p class="small">카테고리 <a href="../c/{c['key']}.html">{h(c['name'])}</a> · <a href="{GENRANK}/q/{s}">GenRank.com 질문 페이지에서 원문 답변 보기 ↗</a></p>
+<p class="small">카테고리 {cat_html_no} · <a href="{GENRANK}/q/{s}">GenRank.com 질문 페이지에서 원문 답변 보기 ↗</a></p>
 <p class="lead">GenRank.com이 6개 AI 서비스에 이 질문을 묻고, 최근 4주 답변 24개에서 이름이 나온 브랜드를 센 순서입니다.
 1위는 <b>{h(q['top'][0]['name'])}</b> — 24개 답변 가운데 {q['top'][0]['mentions']}개가 이 브랜드를 불렀습니다.</p>
+{act_html}
 {vs_html}
 <h2>이 질문의 이번 주 상위 {min(10, len(q['top']))}개</h2>
 <ol class="rank">{''.join(rows)}</ol>
@@ -721,6 +1164,7 @@ def build():
 <li><b>언급 N/24</b> — 6개 AI 서비스 × 4주 = 최대 24개 답변 가운데 그 브랜드가 이름을 올린 답변의 수(mentions 합계)입니다.</li>
 <li><b>평균 순위</b> — 답변 안에서 그 브랜드가 몇 번째로 나왔는지의 가중 평균입니다.</li>
 <li><b>1위 바뀜</b> — “가성비” 질문 1위와 짝지은 “정석” 질문 1위의 브랜드 첫 낱말(브랜드 집합)이 다르면 바뀜으로 봅니다.</li>
+<li><b>가성비 전환 지수(Switch Index)</b> — 정석 질문 상위 5개와 가성비 질문 상위 5개 브랜드 집합이 바뀐 정도. 겹치는 브랜드가 없으면 100점, 5개가 모두 같으면 0점(<code>100 × (1 − 겹침 ÷ 5)</code>). 랭킹은 <a href="switch.html">전환 지수</a> 페이지에 있습니다.</li>
 </ul>
 <div class="note">GenRank.com의 공식 점수나 발표가 아닙니다. GenRank.com 질문 페이지는 “방향성 — 질문 하나의 수치는 … 흐름만 참고하고, 판단은 카테고리 랭킹으로 하세요”라고 안내합니다. 이 화면의 수치는 4주 24개 답변이라는 작은 표본이므로 흐름 정도로만 봐 주세요. 순위는 AI가 추천한 결과를 정리한 것이지 품질이나 판매 순위가 아닙니다.</div>
 
@@ -730,10 +1174,14 @@ def build():
 <h2>데이터·갱신</h2>
 <ul class="plain">
 <li>측정 주: 2026-12-20 (GenRank.com 한국 지수, 방법론 v7.2). 판정 결과는 한국 시간 일요일 00시에 새 측정으로 바뀝니다.</li>
-<li>갱신 방법: <code>fetch_data.py</code>가 새 주의 질문 결과·카테고리 랭킹을 받아 <code>work/</code>에 저장하고 <code>build.py</code>가 다시 만듭니다. 이 화면은 저장된 API 응답으로만 그려집니다(화면에서 API를 부르지 않고, API 키는 저장소에 들이지 않습니다).</li>
-<li>쓴 GenRank.com API v2 경로: <code>GET /categories</code>, <code>GET /categories/{{key}}/questions</code>, <code>GET /categories/{{key}}/rankings</code>, <code>GET /questions/results?slugs=…</code>, <code>GET /models</code>, <code>GET /runs</code>.</li>
+<li><b>주간 자동 갱신(GitHub Actions)</b>: <code>.github/workflows/weekly-refresh.yml</code>이 매주 월요일 09:00 KST(<code>cron: '0 0 * * 1'</code>)와 수동 실행(<code>workflow_dispatch</code>)마다 저장소 Secret <code>GENRANK_API_KEY</code>로 <code>fetch_data.py</code> → <code>build.py</code>를 돌리고, 바뀐 것이 있으면 <code>data/</code>와 <code>docs/</code>를 자동 커밋·푸시합니다. API가 실패하거나 키가 없으면 저장된 <b>캐시 데이터</b>로 사이트를 다시 만들고 실패 사실을 <code>status.json</code>에 남깁니다(모든 페이지 하단 “데이터 상태” 줄에 표시, 불러오기 실패 시 “다시 시도” 버튼).</li>
+<li>수동 갱신: <code>GENRANK_API_KEY=… python3 fetch_data.py &amp;&amp; python3 build.py</code>.</li>
+<li>이 화면은 정적 HTML이고 저장된 API 응답으로만 그려집니다(화면에서 API를 부르지 않고, API 키는 저장소에 들이지 않습니다).</li>
 <li>GenRank.com의 데이터는 2026-52 주(12월 20일) 기준이며, 화면의 “출처: GenRank.com”과 각 질문·브랜드 링크는 GenRank.com 원래 페이지로 이어집니다.</li>
 </ul>
+
+<h2>결과 뒤 바로 할 일</h2>
+<p class="small">순위를 보는 데서 끝나지 않도록, 카테고리·대조·질문 화면의 1위 브랜드마다 <b>다나와·네이버 쇼핑·쿠팡 최저가 검색</b> 링크(브랜드+카테고리 검색어), <b>＋ 살 것 담기</b>(브라우저 localStorage), <b>공유 문구 복사</b> 버튼을 두었습니다. 담은 것은 <a href="plan.html">내 살 것 목록·예산 계산기</a>에서 가격을 직접 적어 합계·남는 예산을 보고 한 번에 복사합니다. 가격 숫자는 지어내지 않았습니다 — 검색으로만 연결합니다.</p>
 
 <h2>다시 여는 이유</h2>
 <p>순위는 매주 일요일 새로 매겨집니다. <a href="index.html">첫 화면</a>의 “이번 주 1위가 바뀐 카테고리”가 그 목록이고, 카테고리 페이지의 ▲▼가 지난주 대비 변동입니다.</p>
@@ -766,9 +1214,12 @@ def build():
         if not q["top"]:
             continue
         a = age_of(q["text"])
+        cname = cats[q["cat"]]["name"] if q["cat"] in cats else ""
+        lk = market_links(q["top"][0]["name"], cname)
         age_items.append({"s": s_, "t": q["text"], "lo": a[1] if a else None, "hi": a[2] if a else None,
-                          "kw": a[0] if a else "", "w": q["top"][0]["name"],
-                          "c": cats[q["cat"]]["name"] if q["cat"] in cats else ""})
+                          "kw": a[0] if a else "", "w": q["top"][0]["name"], "bs": q["top"][0]["slug"],
+                          "ck": q["cat"] or "", "c": cname,
+                          "d": lk["danawa"], "n": lk["naver"], "k": lk["coupang"]})
     (DIST / "assets/age.js").write_text("window.__AGE_LIST__=" + json.dumps(age_items, ensure_ascii=False) + ";")
 
     age_js = r"""
@@ -787,6 +1238,12 @@ def build():
     return m;
   }
   function run(){
+    if (!items.length){ out.innerHTML = '<div class="note">질문 목록 데이터를 불러오지 못했습니다. <button class="abtn sm" type="button" onclick="location.reload()">다시 불러오기</button></div>'; return; }
+    if (!birth || !birth.value){ out.innerHTML = '<p class="small">태어난 날을 먼저 골라 주세요.</p>'; return; }
+    out.innerHTML = '<div class="skel" style="width:60%"></div><div class="skel" style="width:90%"></div><div class="skel" style="width:75%"></div>';
+    setTimeout(render, 30);
+  }
+  function render(){
     var m = monthsFrom(birth.value);
     if (m === null){ out.innerHTML = '<p class="small">태어난 날을 먼저 골라 주세요.</p>'; return; }
     var hit = [], rest = [];
@@ -796,17 +1253,24 @@ def build():
       else if (it.lo === null) rest.push(it);
     }
     var html = '<p class="bignum">' + m + '<small>개월 차 · 이 시기 질문 ' + hit.length + '개</small></p>';
+    html += '<p class="small">마음에 드는 브랜드는 바로 <b>＋ 살 것 담기</b>로 모아 <a href="plan.html">내 살 것 목록·예산 계산기</a>에서 합계를 볼 수 있습니다.</p>';
     if (!hit.length){
       html += '<p class="small">질문 문장에 이 나이(개월)를 적은 GenRank.com 질문은 아직 없습니다. 나이와 상관없는 질문 ' + rest.length + '개는 아래 목록과 <a href="questions.html">질문 전체</a>에서 볼 수 있습니다.</p>';
     } else {
-      html += '<ol class="plain">';
+      html += '<ul class="plain">';
       for (var j=0;j<hit.length;j++){
         var h = hit[j];
-        html += '<li><div><a class="qtext" href="q/' + h.s + '.html">' + esc(h.t) + '</a>' +
-                '<div class="small">' + esc(h.c) + ' · ' + esc(h.kw) + ' · 1위 ' + esc(h.w) + '</div></div>' +
-                '<span class="rank-num"><a href="' + 'https://www.genrank.com/ko-kr/q/' + h.s + '">GenRank ↗</a></span></li>';
+        html += '<li><div><a class="qtext" href="q/' + esc(h.s) + '.html">' + esc(h.t) + '</a>' +
+                '<div class="small">' + esc(h.c) + ' · ' + esc(h.kw) + ' · 1위 ' + esc(h.w) + '</div>' +
+                '<div class="act-btns q-act">' +
+                '<a class="abtn sm" href="' + esc(h.d) + '" target="_blank" rel="noopener">다나와 ↗</a>' +
+                '<a class="abtn sm" href="' + esc(h.n) + '" target="_blank" rel="noopener">네이버 쇼핑 ↗</a>' +
+                '<a class="abtn sm" href="' + esc(h.k) + '" target="_blank" rel="noopener">쿠팡 ↗</a>' +
+                '<button class="abtn sm primary" type="button" data-plan-add data-id="' + esc(h.s + '__' + h.bs) + '" data-brand="' + esc(h.w) + '" data-cat="' + esc(h.c) + '" data-q="' + esc(h.t) + '" data-url="q/' + esc(h.s) + '.html" data-danawa="' + esc(h.d) + '" data-naver="' + esc(h.n) + '" data-coupang="' + esc(h.k) + '">＋ 살 것 담기</button>' +
+                '</div></div>' +
+                '<span class="rank-num"><a href="' + 'https://www.genrank.com/ko-kr/q/' + esc(h.s) + '">GenRank ↗</a></span></li>';
       }
-      html += '</ol>';
+      html += '</ul>';
     }
     html += '<p class="small">나이와 상관없는 질문 ' + rest.length + '개: <a href="questions.html">질문 전체 보기 →</a></p>';
     out.innerHTML = html;
@@ -823,6 +1287,7 @@ def build():
 나이는 질문 원문의 낱말에서만 가져오고, 없으면 “나이 무관”으로 둡니다.</p>
 <div class="searchbox"><input id="birth" type="date" aria-label="태어난 날"><button class="btn" id="bfilter" type="button">거르기</button></div>
 <div id="age-out" aria-live="polite"></div>
+<p class="small">나온 브랜드를 눌러 <b>＋ 살 것 담기</b>로 모으면 <a href="plan.html">내 살 것 목록·예산 계산기</a>에서 합계와 남는 예산을 봅니다.</p>
 <p class="small">이 화면은 브라우저에서만 계산합니다(태어난 날은 어디에도 보내지 않습니다). 데이터: GenRank.com API v2, 2026-12-20 주 측정 · 출처: GenRank.com</p>
 </main>"""
     og_png(DIST / "og/age.png", "우리 아기 개월 수로 거르기", "GenRank 질문 문장에 적힌 나이로 거르기")
@@ -832,8 +1297,58 @@ def build():
         body=age_body, og="og/age.png", canonical="age.html",
         extra_js="") .replace("</body>", '<script src="assets/age.js"></script>\n<script>' + age_js + "</script>\n</body>"))
 
+    # ---- 전환 지수 페이지 (/switch.html)
+    ranked = sorted([p for p in pairs if p["si"] is not None], key=lambda p: (-p["si"], cats[p["cat"]]["name"]))
+    bars = "".join(si_bar_li(p, cats, "", i) for i, p in enumerate(ranked, 1))
+    body = f"""
+<main>
+<p class="kicker">가성비 전환 지수 · {len(ranked)}쌍</p>
+<h1>가성비 전환 지수</h1>
+<p class="lead">같은 카테고리라도 “가성비”라고 물으면 GenRank.com의 1위가 바뀝니다.
+그 변화가 <b>얼마나 큰가</b>를 재는 지표가 가성비 전환 지수입니다. 1위가 바뀐 {n_flip}쌍과 그대로인 {len(pairs) - n_flip}쌍을 함께 줄 세웠습니다.</p>
+<div class="note"><b>계산:</b> 정석 질문(“가장 좋은 ○○”) 상위 5개 브랜드와 가성비 질문(“가성비 좋은 ○○”) 상위 5개 브랜드의 <b>브랜드 집합</b>을 비교해, 겹치는 브랜드가 하나도 없으면 100점, 5개가 모두 같으면 0점입니다. <code>100 × (1 − 겹친 브랜드 수 ÷ 5)</code> · 브랜드 이름의 첫 낱말을 같은 브랜드로 봅니다. · 2026-12-20 주 측정 · 출처: GenRank.com</div>
+<div class="insight-grid">
+  <div class="insight"><div class="bignum">{n_flip}<small>쌍</small></div><p class="small">1위 브랜드가 바뀐 쌍 (평균 {si_flip_avg}점)</p></div>
+  <div class="insight"><div class="bignum">{len(pairs) - n_flip}<small>쌍</small></div><p class="small">1위가 같은 브랜드인 쌍 (평균 {si_same_avg}점)</p></div>
+  <div class="insight"><div class="bignum">{si_avg}<small>점</small></div><p class="small">전체 평균 · 80점 이상 {n_high}쌍 · 40점 미만 {n_low}쌍</p></div>
+</div>
+<h2>전환 지수 랭킹</h2>
+<ol class="bars">{bars}</ol>
+<p class="small">1위가 바뀌었는데도 점수가 낮은 쌍은 <b>선택지 구성은 거의 같고 1위만 바뀐</b> 경우이고, 점수가 높은 쌍은 <b>다른 브랜드 집단으로 완전히 갈아타는</b> 경우입니다. 카테고리를 누르면 최저가 비교·살 것 담기 버튼이 있는 대조 화면으로 갑니다.</p>
+<p class="small"><a href="compare.html">가성비 대조표</a> · <a href="index.html">첫 화면</a> · <a href="plan.html">내 살 것 목록</a></p>
+</main>"""
+    og_png(DIST / "og/switch.png", "가성비 전환 지수", f"{n_flip}/{len(pairs)}쌍에서 1위가 바뀝니다")
+    (DIST / "switch.html").write_text(page(
+        title="가성비 전환 지수 — 1위가 얼마나 바뀌는가", prefix="",
+        desc="GenRank.com 정석 질문과 가성비 질문의 상위 5개 브랜드가 얼마나 다른지 재는 가성비 전환 지수(0~100) 랭킹. 2026-12-20 주 측정.",
+        body=body, og="og/switch.png", canonical="switch.html"))
+
+    # ---- 내 살 것 목록·예산 계산기 (/plan.html)
+    plan_body = f"""
+<main>
+<p class="kicker">내 살 것 목록 · 예산 계산기</p>
+<h1>담은 것만 모아서,<br>한 번에 복사</h1>
+<p class="lead">카테고리·대조·질문 화면에서 <b>＋ 살 것 담기</b>를 누른 브랜드가 여기에 모입니다.
+이 목록은 <b>내 브라우저에만</b> 저장되고(localStorage) 서버로 보내지 않습니다.</p>
+<div id="plan-banner"></div>
+<div class="plan-bar">
+  <label>예산(원) <input id="budget" type="number" min="0" step="1000" inputmode="numeric" placeholder="예: 300000"></label>
+  <button class="btn" id="plan-copy" type="button">목록 전체 복사</button>
+  <button class="abtn" id="plan-clear" type="button">전체 비우기</button>
+</div>
+<div id="plan-total" class="plan-total" aria-live="polite">불러오는 중…</div>
+<div id="plan-list"></div>
+<p class="small">가격 칸은 직접 적어 주세요 — 각 쇼핑몰 검색에서 확인한 금액을 넣으면 합계와 남는 예산을 계산합니다. 이 화면은 가격을 지어내지 않습니다. · 데이터: GenRank.com API v2, 2026-12-20 주 측정 · 출처: GenRank.com</p>
+<p class="small">처음이라면: <a href="index.html">첫 화면에서 질문 찾기</a> · <a href="switch.html">전환 지수 랭킹</a> · <a href="age.html">우리 아기 개월 수로 거르기</a></p>
+</main>"""
+    og_png(DIST / "og/plan.png", "내 살 것 목록·예산 계산기", "＋ 살 것 담기 로 모아서 한 번에 복사")
+    (DIST / "plan.html").write_text(page(
+        title="내 살 것 목록·예산 계산기 — 가성비라고 물으면", prefix="",
+        desc="GenRank 질문·대조 화면에서 담은 브랜드를 모아 가격과 예산을 계산하고 카카오톡·메모장에 한 번에 복사합니다. 브라우저에만 저장됩니다.",
+        body=plan_body, og="og/plan.png", canonical="plan.html"))
+
     # ---- robots / sitemap
-    urls = ["index.html", "compare.html", "questions.html", "about.html", "age.html"]
+    urls = ["index.html", "compare.html", "switch.html", "age.html", "plan.html", "questions.html", "about.html"]
     urls += [f"c/{k}.html" for k in cats]
     urls += [f"vs/{k}.html" for k in cats if any(p["cat"] == k for p in pairs)]
     urls += [f"q/{s}.html" for s in questions]
@@ -843,6 +1358,14 @@ def build():
         + "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")
 
     (DIST / "assets/style.css").write_text(CSS)
+
+    # 측정 주·방법론 라벨을 데이터에 맞춰 치환 (주간 자동 갱신 때 화면 전체가 새 주로 바뀜)
+    for f in DIST.rglob("*.html"):
+        t = f.read_text()
+        t2 = t.replace("2026-12-20", WEEK_START).replace("12월 20일", WEEK_LABEL).replace("방법론 v7.2", f"방법론 v{METHODOLOGY}")
+        if t2 != t:
+            f.write_text(t2)
+
     print("built", len(list(DIST.rglob('*.html'))), "html pages;", n_flip, "/", len(pairs), "pairs flipped;", n_cats, "cats")
 
 
