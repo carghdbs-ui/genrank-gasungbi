@@ -89,12 +89,32 @@ Pages 설정: branch `main`, folder `/docs`.
 - `/vs/{key}.html` 가성비 대조 페이지 12개: 대조 + 전환 지수 + 정석/가성비 1위별 **다나와·네이버 쇼핑·쿠팡 최저가 검색 · ＋ 살 것 담기 · 공유 문구 복사**
 - `/q/{slug}.html` 질문 171개: 1위 바로 할 일 카드, 상위 10개, 언급 N/24, 가중 언급률, 평균 순위, 짝 질문, 같은 카테고리 질문
 - `/compare.html` 19쌍 대조표(전환 지수·행동 링크 열 추가), `/questions.html` 질문 전체, `/about.html` 방법·출처·한계·자동 갱신 안내
-- 화면 자료: `screens/01-home-mobile.png`, `02-vs-diaper-mobile.png`, `03-question-mobile.png`, `04-age-mobile.png`, `05-home-desktop.png`, `06-compare-desktop.png` (390×844 휴대폰 화면과 1280×720 데스크톱 화면)
+- 화면 자료: `screens/` 8장 — 아래 “화면 자료”의 실제 화면 캡처(휴대폰 390×844, 데스크톱 1280×800, Playwright로 배포 사이트를 직접 열어 캡처)
 - 페이지마다 GenRank.com 원래 질문·카테고리·브랜드 페이지로 링크, 측정 주 표기, `출처: GenRank.com`, 페이지별 title/description/og:image, sitemap.xml
+- `/feed.xml` RSS 피드 — 새 측정 주가 반영되면 받아 보는 주간 갱신 구독(모든 페이지 `<link rel="alternate">`). 첫 화면과 about에 “다음 자동 갱신: 매주 월요일 09:00 KST” 표시
 - 함께 쓰는 스크립트 `assets/plan.js`: 살 것 목록·공유 복사·데이터 상태 표시·실패 시 재시도 UI
+
+### 화면 자료 (실제 화면 캡처)
+
+| 휴대폰 (390×844) | 데스크톱 (1280×800) |
+| --- | --- |
+| ![첫 화면 · 휴대폰](screens/01-home-mobile.png) | ![첫 화면 · 데스크톱](screens/05-home-desktop.png) |
+| ![기저귀 대조 · 결과 뒤 바로 할 일 · 휴대폰](screens/02-vs-diaper-mobile.png) | ![가성비 대조표 · 데스크톱](screens/06-compare-desktop.png) |
+| ![질문 화면 · 휴대폰](screens/03-question-mobile.png) | ![전환 지수 랭킹 · 데스크톱](screens/07-switch-desktop.png) |
+| ![개월 수 필터 · 휴대폰](screens/04-age-mobile.png) | |
+| ![내 살 것 목록·예산 계산기 · 휴대폰](screens/08-plan-mobile.png) | |
+
+## 오류·느린 응답·빈 결과 처리 (안정성)
+
+- **느린 응답**: 모든 페이지 하단 “데이터 상태” 줄이 `status.json`을 6초 제한(AbortController)으로 읽습니다. 읽는 동안 스켈레톤을 보여 주고, 늦거나 실패하면 “데이터 상태를 불러오지 못했습니다 — 캐시된 화면으로 표시 중” + **다시 시도** 버튼을 보여 줍니다.
+- **API 오류·캐시 폴백**: `fetch_data.py`는 30초 timeout, 429(Retry-After 존중)·5xx·네트워크 오류에 지수 백오프(2·4·8초 + 지터)로 최대 4회 재시도, 400·401·403·404·422는 즉시 실패, 모든 시도를 로그로 남깁니다. 워크플로는 API가 실패하거나 키가 없어도 **저장된 캐시 데이터로 빌드**하고 `data/refresh_status.json`에 `failed`를 남겨, 하단 상태 줄이 “자동 갱신 실패 — 캐시된 데이터로 표시 중”으로 바뀝니다.
+- **빈 결과**: 이번 주 답변이 없는 질문은 안내 문을 보여 주고, 검색 결과가 없으면 “이 말이 들어간 질문이나 1위 브랜드가 없습니다” 안내를 보여 줍니다. 질문 결과가 절반 미만으로 오면 좋은 스냅샷을 덮어쓰지 않고 실패로 기록합니다.
+- **검색·저장 실패**: `assets/index.js`를 못 읽으면 “검색 목록을 불러오지 못했습니다 + 다시 시도”를 보여 주고, localStorage가 막힌 브라우저에서는 살 것 목록 화면에 안내 배너를 띄웁니다.
+- 같은 내용은 `/about.html`의 “빈 결과·느린 응답·API 오류 처리” 절에도 적어 두었습니다.
 
 ## 변경 기록
 
+- 2026-12-23 **v4**: 화면 캡처 8장(휴대폰 390×844·데스크톱 1280×800)으로 갱신해 README에 첨부, `/feed.xml` RSS와 “다음 자동 갱신” 표시, about에 “빈 결과·느린 응답·API 오류 처리” 절 추가, README에 안정성 절 추가.
 - 2026-12-23 **v3**: (1) GitHub Actions 주간 자동 갱신(`.github/workflows/weekly-refresh.yml` — 매주 월요일 09:00 KST + `workflow_dispatch`, 실패 시 캐시 폴백·상태 기록) (2) 결과 뒤 바로 할 일 — 1위 브랜드마다 다나와·네이버 쇼핑·쿠팡 최저가 검색 링크, ＋ 살 것 담기(localStorage), 공유 문구 복사, `/plan.html` 예산 계산기 (3) 가성비 전환 지수와 `/switch.html` 랭킹·13쌍 vs 6쌍 인사이트 (4) 안정성 — `fetch_data.py` timeout·지수 백오프·429 Retry-After·HTTP 상태 처리·로깅, 검색/저장/상태 로드 실패 시 스켈레톤·폴백·재시도 UI, `status.json` 데이터 상태 표시.
 - 2026-12-23 v2: 첫 화면 바뀐 쌍 목록에 질문별 GenRank.com 원문 링크 추가, 대조 페이지에 “다음 할 일”(GenRank 질문·브랜드 페이지, 네이버 가격 보기) 추가, `/age.html` 개월 수 필터 추가, 화면 자료(`screens/`) 추가. 언급 N/24 를 GenRank.com 페이지와 같게 고침(이번 패널 6개 AI의 4주 셀만 합산 — 퇴역 모델 셀 제외: 예 하기스 22/24).
 

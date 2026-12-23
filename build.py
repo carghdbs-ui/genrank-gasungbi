@@ -14,7 +14,7 @@ import json
 import re
 import urllib.parse
 import shutil
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import os
@@ -38,6 +38,8 @@ WEEK_START = "2026-12-20"
 WEEK_LABEL = "12월 20일"
 METHODOLOGY = "7.2"
 REFRESH_STATUS: dict | None = None
+NEXT_REFRESH = "2026-12-28 (월) 09:00 KST"
+WEEK_KO = ["월", "화", "수", "목", "금", "토", "일"]
 
 # 한글 글꼴 후보 (로컬 개발 환경 / GitHub Actions runner 모두에서 찾도록)
 SERIF_FONTS = [
@@ -241,7 +243,7 @@ a:hover{color:var(--accent)}
 .wrap{max-width:760px;margin:0 auto;padding:0 20px 80px}
 header.top{border-bottom:1px solid var(--rule);padding:18px 0 14px;margin-bottom:34px;display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
 header.top .brand{font-family:"Noto Serif KR",serif;font-weight:700;font-size:19px;text-decoration:none;letter-spacing:-.01em}
-header.top nav a{margin-left:16px;font-size:14px;color:var(--muted);text-decoration:none}
+header.top nav a{margin-left:16px;font-size:14px;color:var(--muted);text-decoration:none;white-space:nowrap;display:inline-block}
 header.top nav a:hover{color:var(--ink)}
 .kicker{font-size:12px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin:0 0 10px}
 h1{font-family:"Noto Serif KR",serif;font-size:34px;line-height:1.3;letter-spacing:-.02em;margin:0 0 14px;word-break:keep-all}
@@ -734,6 +736,7 @@ def page(*, title: str, desc: str, prefix: str, body: str, og: str, extra_js: st
         f'<meta property="og:type" content="website">\n'
         f'<meta name="twitter:card" content="summary_large_image">\n'
         f'<link rel="stylesheet" href="{prefix}assets/style.css">\n'
+        f'<link rel="alternate" type="application/rss+xml" title="{h(SITE_NAME)} 주간 갱신" href="{prefix}feed.xml">\n'
         f"</head>\n<body data-prefix=\"{prefix}\">\n"
         f'<div class="wrap">{nav(prefix)}{body}'
         '<footer class="foot"><p>수치는 모두 GenRank.com API v2 (방법론 v7.2)의 2026-12-20 주 응답에서 계산했습니다. '
@@ -773,6 +776,15 @@ def build():
     if REFRESH_STATUS is None:
         REFRESH_STATUS = {"status": "ok", "finished_at": "2026-12-23 13:50 KST", "note": "수동 빌드(저장된 API 응답)"}
     print(f"week {WEEK_START} · methodology {METHODOLOGY} · refresh {REFRESH_STATUS.get('status')}")
+
+    # 다음 주간 자동 갱신 시각 (매주 월요일 09:00 KST cron: '0 0 * * 1')
+    global NEXT_REFRESH
+    now_kst = datetime.now(timezone(timedelta(hours=9)))
+    ahead = (0 - now_kst.weekday()) % 7
+    if ahead == 0 and now_kst.hour >= 9:
+        ahead = 7
+    nxt = (now_kst + timedelta(days=ahead)).replace(hour=9, minute=0, second=0, microsecond=0)
+    NEXT_REFRESH = f"{nxt.strftime('%Y-%m-%d')} ({WEEK_KO[nxt.weekday()]}) 09:00 KST"
 
     # 정리: 카테고리별 질문
     by_cat: dict[str, list[str]] = {}
@@ -895,6 +907,7 @@ def build():
 
 <h2>이번 주({WEEK_LABEL}) 1위가 바뀐 카테고리</h2>
 {('<ul class="plain">' + ''.join(f'<li><a href="c/{k}.html">{h(nm)}</a> · 이번 주 1위 <b>{h(w)}</b> (지난주 {pr}위 → 1위)</li>' for k, nm, w, pr in changed_cats) + '</ul>') if changed_cats else '<p class="small">이번 주에 1위가 새로 바뀐 카테고리는 없습니다. 지난주와 같은 1위가 이어지고 있습니다.</p>'}
+<p class="small"><b>다음 자동 갱신: {NEXT_REFRESH}</b> — GitHub Actions가 매주 월요일 09:00 KST에 새 측정 주를 받아 이 화면을 다시 만듭니다. <a href="feed.xml">RSS로 구독</a>하면 새 주가 반영될 때 받아 볼 수 있습니다.</p>
 
 <h2>이 데이터가 나온 곳</h2>
 <p class="small">질문·순위·비율은 모두 <a href="https://www.genrank.com/ko-kr/contest">GenRank.com API v2</a>의 응답입니다.
@@ -1183,8 +1196,16 @@ def build():
 <h2>결과 뒤 바로 할 일</h2>
 <p class="small">순위를 보는 데서 끝나지 않도록, 카테고리·대조·질문 화면의 1위 브랜드마다 <b>다나와·네이버 쇼핑·쿠팡 최저가 검색</b> 링크(브랜드+카테고리 검색어), <b>＋ 살 것 담기</b>(브라우저 localStorage), <b>공유 문구 복사</b> 버튼을 두었습니다. 담은 것은 <a href="plan.html">내 살 것 목록·예산 계산기</a>에서 가격을 직접 적어 합계·남는 예산을 보고 한 번에 복사합니다. 가격 숫자는 지어내지 않았습니다 — 검색으로만 연결합니다.</p>
 
-<h2>다시 여는 이유</h2>
-<p>순위는 매주 일요일 새로 매겨집니다. <a href="index.html">첫 화면</a>의 “이번 주 1위가 바뀐 카테고리”가 그 목록이고, 카테고리 페이지의 ▲▼가 지난주 대비 변동입니다.</p>
+<h2>다시 여는 이유 — 주간 자동 갱신</h2>
+<p>순위는 매주 일요일 새로 매겨지고, <b>매주 월요일 09:00 KST</b>에 GitHub Actions가 GenRank.com API에서 새 측정 주를 받아 이 화면을 다시 만듭니다. <b>다음 자동 갱신: {NEXT_REFRESH}</b>. <a href="feed.xml">RSS(feed.xml)</a>로 구독하면 새 주가 반영될 때 받아 볼 수 있고, <a href="index.html">첫 화면</a>의 “이번 주 1위가 바뀐 카테고리”와 카테고리 페이지의 ▲▼가 지난주 대비 변동입니다.</p>
+
+<h2>빈 결과·느린 응답·API 오류 처리</h2>
+<ul class="plain">
+<li><b>느린 응답</b> — 모든 페이지 하단 “데이터 상태” 줄은 <code>status.json</code>을 6초 제한으로 읽습니다. 그동안 스켈레톤 막대를 보여 주고, 늦거나 실패하면 “데이터 상태를 불러오지 못했습니다 — 캐시된 화면으로 표시 중”과 <b>다시 시도</b> 버튼을 보여 줍니다.</li>
+<li><b>API 오류·캐시 폴백</b> — <code>fetch_data.py</code>는 요청마다 30초 timeout, 429(Retry-After 존중)·5xx·네트워크 오류에 지수 백오프(2·4·8초)로 최대 4회 재시도, 400·401·403·404·422는 즉시 실패합니다. 워크플로는 실패해도 저장된 캐시 데이터로 사이트를 다시 만들고 <code>data/refresh_status.json</code>에 <code>failed</code>를 남겨, 하단 상태 줄이 “자동 갱신 실패 — 캐시된 데이터로 표시 중”으로 바뀝니다.</li>
+<li><b>빈 결과</b> — 질문에 이번 주 답변이 없으면 질문 페이지에 안내 문을, 검색 결과가 없으면 “이 말이 들어간 질문이나 1위 브랜드가 없습니다” 안내를 보여 줍니다. 질문 결과가 너무 적게 오면(절반 미만) 좋은 스냅샷을 덮어쓰지 않고 실패로 기록합니다.</li>
+<li><b>검색·저장 실패</b> — 검색 목록(<code>assets/index.js</code>)을 못 읽으면 “검색 목록을 불러오지 못했습니다 + 다시 시도”를 보여 주고, 브라우저가 localStorage를 막고 있으면 살 것 목록 화면에 “이 화면을 닫으면 목록이 사라집니다” 배너를 띄웁니다.</li>
+</ul>
 
 <h2>만든 사람</h2>
 <p class="small">2026 GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작. 데이터: GenRank.com API v2 (2026-12-20 주) · 화면·문구: 직접 작성 · 정적 HTML 생성(Node/Python 아님, Python 3 + Pillow만 사용).</p>
@@ -1356,6 +1377,31 @@ def build():
     (DIST / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.schemas.org/sitemap/0.9">\n'
         + "".join(f"  <url><loc>{u}</loc></url>\n" for u in urls) + "</urlset>\n")
+
+    # ---- RSS 피드 (주간 갱신을 구독할 이유)
+    from email.utils import format_datetime
+    wdt = datetime.strptime(WEEK_START, "%Y-%m-%d").replace(hour=9, tzinfo=timezone(timedelta(hours=9))) + timedelta(days=1)
+    rfc = format_datetime(wdt)
+    feed_items = []
+    feed_items.append(
+        f"<item><title>{h(WEEK_START)} 주: ‘가성비’ 질문에서 1위가 바뀐 {n_flip}쌍 (평균 전환 지수 {si_avg}점)</title>"
+        f"<link>{h(SITE_URL)}/compare.html</link><guid isPermaLink=\"false\">{h(WEEK_START)}-compare</guid><pubDate>{rfc}</pubDate>"
+        f"<description>{h(f'“가장 좋은 ○○”과 “가성비 좋은 ○○”을 비교한 19쌍 중 {n_flip}쌍에서 1위가 바뀌었습니다. 출처: GenRank.com API v2, {WEEK_START} 주.')}</description></item>"
+    )
+    for p in sorted([x for x in pairs if x["flip"]], key=lambda x: (-(x["si"] or 0), cats[x["cat"]]["name"])):
+        c = cats[p["cat"]]
+        desc_txt = (f"“{p['best']['text']}” 1위 {p['bw']['name']} vs “{p['gas']['text']}” 1위 {p['gw']['name']} "
+                    f"· 출처: GenRank.com, {WEEK_START} 주")
+        feed_items.append(
+            f"<item><title>{h(c['name'])}: {h(p['bw']['name'])} → {h(p['gw']['name'])} (전환 지수 {p['si']}점)</title>"
+            f"<link>{h(SITE_URL)}/vs/{p['cat']}.html</link><guid isPermaLink=\"false\">{h(WEEK_START)}-{p['cat']}</guid><pubDate>{rfc}</pubDate>"
+            f"<description>{h(desc_txt)}</description></item>"
+        )
+    feed = ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
+            f'<title>{h(SITE_NAME)} — 주간 갱신</title><link>{h(SITE_URL)}/</link>'
+            f'<description>{h(SITE_TAGLINE)} · GenRank.com 데이터 주간 자동 갱신</description><language>ko</language>'
+            f'<lastBuildDate>{rfc}</lastBuildDate>' + "".join(feed_items) + '</channel></rss>\n')
+    (DIST / "feed.xml").write_text(feed)
 
     (DIST / "assets/style.css").write_text(CSS)
 

@@ -8,7 +8,7 @@ a:hover{color:var(--accent)}
 .wrap{max-width:760px;margin:0 auto;padding:0 20px 80px}
 header.top{border-bottom:1px solid var(--rule);padding:18px 0 14px;margin-bottom:34px;display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
 header.top .brand{font-family:"Noto Serif KR",serif;font-weight:700;font-size:19px;text-decoration:none;letter-spacing:-.01em}
-header.top nav a{margin-left:16px;font-size:14px;color:var(--muted);text-decoration:none}
+header.top nav a{margin-left:16px;font-size:14px;color:var(--muted);text-decoration:none;white-space:nowrap;display:inline-block}
 header.top nav a:hover{color:var(--ink)}
 .kicker{font-size:12px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin:0 0 10px}
 h1{font-family:"Noto Serif KR",serif;font-size:34px;line-height:1.3;letter-spacing:-.02em;margin:0 0 14px;word-break:keep-all}
