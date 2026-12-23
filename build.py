@@ -134,8 +134,8 @@ def load():
             eid = c["entity_id"]
             tr = c["trials"] or 0
             mi = c["mentions"] or 0
-            if tr == 0:
-                continue
+            if tr == 0 or c.get("model_id") not in w:
+                continue  # 이번 패널에 없는(퇴역한) 모델 셀은 뺀다
             a = agg.setdefault(eid, {"wt": 0.0, "wm": 0.0, "m": 0, "t": 0, "rm": 0.0, "rw": 0.0, "models": 0})
             ww = w.get(c["model_id"], 0.0)
             a["wt"] += ww * tr

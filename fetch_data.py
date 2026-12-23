@@ -47,8 +47,8 @@ def compute_top(r):
     agg = {}
     for c in r["cells_4w"]["cells"]:
         tr, mi = c["trials"] or 0, c["mentions"] or 0
-        if tr == 0:
-            continue
+        if tr == 0 or c.get("model_id") not in w:
+            continue  # 이번 패널에 없는(퇴역한) 모델 셀은 뺀다
         a = agg.setdefault(c["entity_id"], {"wt": 0.0, "wm": 0.0, "m": 0, "t": 0, "rm": 0.0, "rw": 0.0})
         ww = w.get(c["model_id"], 0.0)
         a["wt"] += ww * tr
