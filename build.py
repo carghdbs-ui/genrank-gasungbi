@@ -12,6 +12,7 @@ from __future__ import annotations
 import html
 import json
 import re
+import urllib.parse
 import shutil
 from datetime import date
 from pathlib import Path
@@ -264,6 +265,9 @@ table.t th{text-align:left;font-weight:600;font-size:12px;letter-spacing:.06em;c
 table.t td{border-bottom:1px solid var(--rule);padding:8px 8px 8px 0;vertical-align:top}
 .home-list .row{display:grid;grid-template-columns:1fr;gap:2px;padding:11px 0;border-top:1px solid var(--rule);text-decoration:none}
 .home-list .row:last-child{border-bottom:1px solid var(--rule)}
+.home-list .row a.pair{text-decoration:none}
+.home-list .row a.pair:hover .a{text-decoration:underline}
+.home-list .row .small a{color:inherit}
 .home-list .cat{font-size:12px;color:var(--muted)}
 .home-list .pair{font-size:15px}
 .home-list .a{font-weight:700}
@@ -342,6 +346,7 @@ def nav(prefix: str) -> str:
         '<header class="top">'
         f'<a class="brand" href="{prefix}index.html">{SITE_NAME}</a>'
         f'<nav><a href="{prefix}compare.html">가성비 대조표</a>'
+        f'<a href="{prefix}age.html">개월 수</a>'
         f'<a href="{prefix}questions.html">질문 {QCOUNT}</a>'
         f'<a href="{prefix}about.html">이 화면에 대하여</a></nav>'
         '</header>'
@@ -402,7 +407,8 @@ def build():
         bw = b["top"][0] if b["top"] else None
         gw = g["top"][0] if g["top"] else None
         flip = bool(bw and gw and brand_family(bw["name"]) != brand_family(gw["name"]))
-        pairs.append({"cat": cat_key, "best": b, "gas": g, "bw": bw, "gw": gw, "flip": flip})
+        pairs.append({"cat": cat_key, "best": b, "gas": g, "bw": bw, "gw": gw, "flip": flip,
+                      "best_link": f"{GENRANK}/q/{best_slug}", "gas_link": f"{GENRANK}/q/{gas_slug}"})
     n_flip = sum(1 for p in pairs if p["flip"])
     n_cats = len({p["cat"] for p in pairs})
 
@@ -431,10 +437,10 @@ def build():
         c = cats[p["cat"]]
         if p["flip"]:
             flip_rows.append(
-                f'<a class="row" href="vs/{p["cat"]}.html">'
+                f'<div class="row">'
                 f'<span class="cat">{h(c["name"])} · <span class="tag flip">1위 바뀜</span></span>'
-                f'<span class="pair"><span class="a">{h(p["bw"]["name"])}</span> → <span class="b">{h(p["gw"]["name"])}</span></span>'
-                f'<span class="small">“{h(p["best"]["text"])}” vs “{h(p["gas"]["text"])}”</span></a>'
+                f'<a class="pair" href="vs/{p["cat"]}.html"><span class="a">{h(p["bw"]["name"])}</span> → <span class="b">{h(p["gw"]["name"])}</span></a>'
+                f'<span class="small">“<a href="{p["best_link"]}">{h(p["best"]["text"])}</a>” vs “<a href="{p["gas_link"]}">{h(p["gas"]["text"])}</a>”</span></div>'
             )
     changed_cats = []
     for k, c in cats.items():
@@ -569,6 +575,7 @@ def build():
   <div><div class="lab">가성비 · “{h(p['gas']['text'])}”</div><div class="win">{h(gw['name']) if gw else '—'}</div><div class="num">언급 {gw['mentions'] if gw else 0}/{gw['trials'] if gw else 0} · 가중 언급률 {pct(gw['rate']) if gw else '—'} · 평균 {gw['mean_rank'] if gw else '—'}위</div></div>
 </div>
 <p>{'<span class="tag flip">1위 바뀜</span> 두 질문의 1위 브랜드가 서로 다릅니다.' if flip else '<span class="tag same">같은 브랜드</span> 두 질문의 1위가 같은 브랜드입니다.'}</p>
+<p class="small">다음 할 일: <a href="{GENRANK}/q/{p['gas']['slug']}">GenRank.com 질문 원문 ↗</a> · <a href="{GENRANK}/e/{gw['slug'] if gw else ''}">1위 {h(gw['name']) if gw else ''} 브랜드 페이지 ↗</a> · <a href="https://search.naver.com/search.naver?query={urllib.parse.quote((gw['name'] if gw else '') + ' 가격')}" target="_blank" rel="noopener">네이버에서 가격 보기 ↗</a></p>
 <p class="small"><a href="../q/{p['best']['slug']}.html">정석 질문 자세히</a> · <a href="../q/{p['gas']['slug']}.html">가성비 질문 자세히</a> · <a href="{GENRANK}/q/{p['best']['slug']}">GenRank.com 질문 원문 ↗</a></p>
 </section>""")
         body = f"""
@@ -740,8 +747,93 @@ def build():
         desc="계산 방법, 데이터 출처(GenRank.com API v2), 짝짓기 기준, 갱신 방법, 공식 발표가 아님을 밝힙니다.",
         body=body, og="og/about.png", canonical="about.html"))
 
+
+    # ---- 개월 수(월령) 필터 페이지
+    AGE_RULES = [
+        ("백일", 3, 5), ("돌 전", 6, 11), ("돌 아기", 11, 24), ("돌 지난", 12, 36),
+        ("3세 4세", 30, 47), ("3~5세", 30, 71), ("5세", 48, 71), ("미취학", 36, 71),
+        ("영유아", 0, 71), ("초등", 72, 155), ("신생아", 0, 2),
+    ]
+
+    def age_of(text):
+        for kw, lo, hi in AGE_RULES:
+            if kw in text:
+                return kw, lo, hi
+        return None
+
+    age_items = []
+    for s_, q in questions.items():
+        if not q["top"]:
+            continue
+        a = age_of(q["text"])
+        age_items.append({"s": s_, "t": q["text"], "lo": a[1] if a else None, "hi": a[2] if a else None,
+                          "kw": a[0] if a else "", "w": q["top"][0]["name"],
+                          "c": cats[q["cat"]]["name"] if q["cat"] in cats else ""})
+    (DIST / "assets/age.js").write_text("window.__AGE_LIST__=" + json.dumps(age_items, ensure_ascii=False) + ";")
+
+    age_js = r"""
+(function(){
+  var items = window.__AGE_LIST__ || [];
+  var out = document.getElementById('age-out');
+  var birth = document.getElementById('birth');
+  var btn = document.getElementById('bfilter');
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function monthsFrom(dstr){
+    var p = dstr.split('-'); if(p.length !== 3) return null;
+    var b = new Date(+p[0], +p[1]-1, +p[2]); var n = new Date();
+    if (b > n) return null;
+    var m = (n.getFullYear()-b.getFullYear())*12 + (n.getMonth()-b.getMonth());
+    if (n.getDate() < b.getDate()) m -= 1;
+    return m;
+  }
+  function run(){
+    var m = monthsFrom(birth.value);
+    if (m === null){ out.innerHTML = '<p class="small">태어난 날을 먼저 골라 주세요.</p>'; return; }
+    var hit = [], rest = [];
+    for (var i=0;i<items.length;i++){
+      var it = items[i];
+      if (it.lo !== null && m >= it.lo && m <= it.hi) hit.push(it);
+      else if (it.lo === null) rest.push(it);
+    }
+    var html = '<p class="bignum">' + m + '<small>개월 차 · 이 시기 질문 ' + hit.length + '개</small></p>';
+    if (!hit.length){
+      html += '<p class="small">질문 문장에 이 나이(개월)를 적은 GenRank.com 질문은 아직 없습니다. 나이와 상관없는 질문 ' + rest.length + '개는 아래 목록과 <a href="questions.html">질문 전체</a>에서 볼 수 있습니다.</p>';
+    } else {
+      html += '<ol class="plain">';
+      for (var j=0;j<hit.length;j++){
+        var h = hit[j];
+        html += '<li><div><a class="qtext" href="q/' + h.s + '.html">' + esc(h.t) + '</a>' +
+                '<div class="small">' + esc(h.c) + ' · ' + esc(h.kw) + ' · 1위 ' + esc(h.w) + '</div></div>' +
+                '<span class="rank-num"><a href="' + 'https://www.genrank.com/ko-kr/q/' + h.s + '">GenRank ↗</a></span></li>';
+      }
+      html += '</ol>';
+    }
+    html += '<p class="small">나이와 상관없는 질문 ' + rest.length + '개: <a href="questions.html">질문 전체 보기 →</a></p>';
+    out.innerHTML = html;
+  }
+  if (btn) btn.addEventListener('click', run);
+  if (birth) birth.addEventListener('change', run);
+})();
+"""
+    age_body = f"""
+<main>
+<p class="kicker">개월 수 필터 · 질문 {len(questions)}개</p>
+<h1>우리 아기 개월 수로 거르기</h1>
+<p class="lead">아기가 태어난 날을 넣으면, GenRank.com 질문 문장에 적힌 나이(신생아·백일·돌·3세·5세·초등)를 기준으로 지금 시기에 맞는 질문만 모아 드립니다.
+나이는 질문 원문의 낱말에서만 가져오고, 없으면 “나이 무관”으로 둡니다.</p>
+<div class="searchbox"><input id="birth" type="date" aria-label="태어난 날"><button class="btn" id="bfilter" type="button">거르기</button></div>
+<div id="age-out" aria-live="polite"></div>
+<p class="small">이 화면은 브라우저에서만 계산합니다(태어난 날은 어디에도 보내지 않습니다). 데이터: GenRank.com API v2, 2026-12-20 주 측정 · 출처: GenRank.com</p>
+</main>"""
+    og_png(DIST / "og/age.png", "우리 아기 개월 수로 거르기", "GenRank 질문 문장에 적힌 나이로 거르기")
+    (DIST / "age.html").write_text(page(
+        title="우리 아기 개월 수로 거르기 — GenRank 아기 질문", prefix="",
+        desc="아기 태어난 날을 넣으면 GenRank.com 질문 문장에 적힌 나이(신생아·백일·돌·3세·초등)를 기준으로 이 시기에 맞는 질문만 골라 보여 줍니다.",
+        body=age_body, og="og/age.png", canonical="age.html",
+        extra_js="") .replace("</body>", '<script src="assets/age.js"></script>\n<script>' + age_js + "</script>\n</body>"))
+
     # ---- robots / sitemap
-    urls = ["index.html", "compare.html", "questions.html", "about.html"]
+    urls = ["index.html", "compare.html", "questions.html", "about.html", "age.html"]
     urls += [f"c/{k}.html" for k in cats]
     urls += [f"vs/{k}.html" for k in cats if any(p["cat"] == k for p in pairs)]
     urls += [f"q/{s}.html" for s in questions]

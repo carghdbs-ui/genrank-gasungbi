@@ -63,6 +63,9 @@ table.t th{text-align:left;font-weight:600;font-size:12px;letter-spacing:.06em;c
 table.t td{border-bottom:1px solid var(--rule);padding:8px 8px 8px 0;vertical-align:top}
 .home-list .row{display:grid;grid-template-columns:1fr;gap:2px;padding:11px 0;border-top:1px solid var(--rule);text-decoration:none}
 .home-list .row:last-child{border-bottom:1px solid var(--rule)}
+.home-list .row a.pair{text-decoration:none}
+.home-list .row a.pair:hover .a{text-decoration:underline}
+.home-list .row .small a{color:inherit}
 .home-list .cat{font-size:12px;color:var(--muted)}
 .home-list .pair{font-size:15px}
 .home-list .a{font-weight:700}
