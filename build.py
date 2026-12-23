@@ -447,7 +447,7 @@ PLAN_JS = r"""
       if(on) b.classList.add('on'); else b.classList.remove('on');
       b.textContent = on ? '✓ 담김 (빼기)' : '＋ 살 것 담기';
     }
-    var c=document.getElementById('plan-count'); if(c){ c.textContent = l.length ? (' · 내 목록 '+l.length) : ''; }
+    var c=document.getElementById('plan-count'); if(c){ c.textContent = l.length ? (' (' + l.length + ')') : ''; }
   }
   function won(n){ try{ return Number(n).toLocaleString('ko-KR')+'원'; }catch(e){ return n+'원'; } }
   function getBudget(){ try{ var b=localStorage.getItem(BKEY); return b?Number(b):0; }catch(e){ return 0; } }
